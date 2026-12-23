@@ -1,0 +1,17 @@
+{
+  "name": "makcha",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "last-train": "node scripts/last-train.ts",
+    "verify": "node scripts/verify/all-pairs.ts"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

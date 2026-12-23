@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2023", "module": "nodenext", "strict": true, "noUncheckedIndexedAccess": false,
+    "allowImportingTsExtensions": true, "noEmit": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true,
+    "types": ["node"], "skipLibCheck": true
+  },
+  "include": ["src", "scripts/timetable/build.ts", "scripts/timetable/collect-api.ts", "scripts/verify", "scripts/last-train.ts", "tests"]
+}
