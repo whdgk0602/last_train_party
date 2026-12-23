@@ -1,8 +1,47 @@
 {
   "compilerOptions": {
-    "target": "es2023", "module": "nodenext", "strict": true, "noUncheckedIndexedAccess": false,
-    "allowImportingTsExtensions": true, "noEmit": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true,
-    "types": ["node"], "skipLibCheck": true
+    "target": "es2023",
+    "module": "esnext",
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "incremental": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true,
+    "esModuleInterop": true
   },
-  "include": ["src", "scripts/timetable/build.ts", "scripts/timetable/collect-api.ts", "scripts/verify", "scripts/last-train.ts", "tests"]
+  "include": [
+    "src",
+    "scripts/timetable/build.ts",
+    "scripts/timetable/collect-api.ts",
+    "scripts/verify",
+    "scripts/last-train.ts",
+    "tests",
+    "next-env.d.ts",
+    "next.config.ts",
+    ".next/types/**/*.ts",
+    "e2e",
+    "playwright.config.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

@@ -193,7 +193,7 @@ SHA-256: `434216e2c26fa7149ae7566badfa9938f87e83f28deb542aab68e1b10a9dc822`
 ```text
 node --env-file=.env.local scripts/timetable/probe-api.ts 8호선 하행 평일 stnNm=잠실
 node --env-file=.env.local scripts/timetable/collect-api.ts 2026-12-23T12:00:00
-node scripts/timetable/build.ts data/raw/timetable-2026-12-23.json data/raw/seoulmetro-transfer.csv
+node scripts/timetable/build.ts data/raw/timetable-2026-12-23.json data/raw/seoulmetro-transfer.csv data/raw/seoulmetro-coordinates.csv
 node scripts/timetable/inspect-api.ts data/raw/timetable-2026-12-23.json "8호선|평일|상행|8320"
 node scripts/timetable/inspect-csv.ts data/raw/seoulmetro-timetable-250930.csv
 node scripts/device-test/server.ts
@@ -236,3 +236,13 @@ ssh -R 80:127.0.0.1:4000 nokey@localhost.run
 - 19.6%는 반대 방향의 공식 값을 썼다. 거리가 같으므로 위험이 작다.
 - **31.9%는 근거가 없는 8분을 한 번 이상 썼다.** 공식 값 145개는 보정 후 모두 8분 이하이므로 대체로 넉넉하지만 보장되지는 않는다.
 - 직접 걸어 볼 우선순위: 계양, 검암, 부평, 부평구청, 석남, 원인재, 수원, 노량진. 금정은 같은 승강장 환승으로 알려져 있어 지나치게 이를 수 있다.
+
+# M2 기록
+
+- **역 정보 전달:** 출발역과 집 근처 역은 POST 본문으로만 보낸다. 주소나 접속 기록에 남기지 않기 위해서다. 응답도 저장하지 않는다.
+- **가까운 역:** [서울교통공사 1~8호선 좌표](https://www.data.go.kr/data/15099316/fileData.do)로 239개 역만 찾는다. 9호선, 신분당선, 수인분당선, 공항철도, 인천1·2호선만 지나는 역과 1호선 코레일 구간은 좌표가 없어, 더 가까운 역이 빠질 수 있다고 화면에 알린다. 이 파일은 역 번호가 시간표와 다른 곳(6호선 등)이 있어 이름으로 맞췄다.
+- **나머지 좌표 후보:** [전국도시철도역사정보표준데이터](https://www.data.go.kr/data/15013205/standard.do). 위도와 경도가 있고 이용 제한이 없다. 자동으로 내려받지 못해 내용은 확인하지 못했다.
+- **걷는 시간:** 직선거리의 1.3배를 초속 1.2m로 걷는다고 추정한다. 사용자가 고칠 수 있다.
+- **글꼴:** Gothic A1(OFL). 역 안내판에 쓰는 서울남산체는 서울시 페이지마다 이용 조건이 다르게 적혀 있어 쓰지 않았다.
+- **첫 계산 지연:** 시간표를 처음 읽는 데 2~3초 걸려 서버가 켜질 때 미리 읽는다. 첫 계산이 2.4초에서 0.1초로 줄었다. 서버리스로 배포하면 서버가 새로 켜질 때마다 이 시간이 들 수 있어 배포할 때 다시 잰다.
+- **검증:** 자동 테스트 103개, Chrome 휴대폰 화면 테스트 9개, 타입 검사, 배포용 빌드 통과. 실제 휴대폰에서는 아직 확인하지 않았다.

@@ -1,16 +1,17 @@
 // 수집한 원본을 정규화·검증해 data/timetable에 저장한다.
-// 실행: node scripts/timetable/build.ts data/raw/timetable-2026-12-23.json data/raw/seoulmetro-transfer.csv
+// 실행: node scripts/timetable/build.ts data/raw/timetable-2026-12-23.json data/raw/seoulmetro-transfer.csv data/raw/seoulmetro-coordinates.csv
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { buildCatalog, parseCoordinateCsv } from "../../src/core/stations/catalog.ts";
 import { compareWithPrevious, normalize, type RawRow } from "../../src/core/timetable/normalize.ts";
 import { readCurrent, readDataset, TIMETABLE_DIR, type Current } from "../../src/core/timetable/store.ts";
 import { parseTransferCsv } from "../../src/core/timetable/transfer-csv.ts";
 
-const [rawPath, transferPath] = process.argv.slice(2);
+const [rawPath, transferPath, coordinatePath] = process.argv.slice(2);
 const validAt = /timetable-(\d{4}-\d{2}-\d{2})\.json$/.exec(rawPath ?? "")?.[1];
-if (!validAt || !transferPath) throw new Error("시간표 원본(timetable-날짜.json)과 환승 CSV 경로가 필요합니다");
+if (!validAt || !transferPath || !coordinatePath) throw new Error("시간표 원본(timetable-날짜.json), 환승 CSV, 좌표 CSV 경로가 필요합니다");
 
 const raw = readFileSync(rawPath), transferRaw = readFileSync(transferPath);
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -18,7 +19,9 @@ const sources = [{ file: basename(rawPath), sha256: sha256(raw) }, { file: basen
 const version = `${validAt}-${createHash("sha256").update(sources.map((s) => s.sha256).join()).digest("hex").slice(0, 8)}`;
 
 const rows: RawRow[] = JSON.parse(raw.toString("utf8"));
-const transfers = parseTransferCsv(new TextDecoder("euc-kr", { fatal: true }).decode(transferRaw));
+const decode = (b: Buffer) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("euc-kr", { fatal: true }).decode(b); } };
+const transfers = parseTransferCsv(decode(transferRaw));
+const coordinates = parseCoordinateCsv(decode(readFileSync(coordinatePath)));
 const next = normalize(rows, { version, transfers });
 const { dataset, report } = next;
 
@@ -37,6 +40,7 @@ mkdirSync(TIMETABLE_DIR, { recursive: true });
 const file = `${version}.json.gz`;
 const packed = gzipSync(JSON.stringify(dataset), { level: 9 });
 writeFileSync(join(TIMETABLE_DIR, file), packed);
+writeFileSync(join(TIMETABLE_DIR, "stations.json"), "[\n" + buildCatalog(dataset, rows, coordinates).map((s) => JSON.stringify(s)).join(",\n") + "\n]\n");
 const current: Current = { version, file, validAt, sources, report };
 writeFileSync(join(TIMETABLE_DIR, "current.json"), JSON.stringify(current, null, 2) + "\n");
 console.log(`저장: ${file} (${(packed.length / 1e6).toFixed(1)}MB)`);
