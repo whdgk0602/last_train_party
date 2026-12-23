@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-23-1581198d",
-  "file": "2026-12-23-1581198d.json.gz",
+  "version": "2026-12-23-7004ff76",
+  "file": "2026-12-23-7004ff76.json.gz",
   "validAt": "2026-12-23",
   "sources": [
     {
@@ -10,6 +10,10 @@
     {
       "file": "seoulmetro-transfer.csv",
       "sha256": "434216e2c26fa7149ae7566badfa9938f87e83f28deb542aab68e1b10a9dc822"
+    },
+    {
+      "file": "tago-2026-12-24.json",
+      "sha256": "91c205c86e3775508488a2fdd872398f4517d1e307cc3d805b21399dbc329165"
     }
   ],
   "report": {
@@ -17,7 +21,7 @@
       "인천1호선": 574,
       "2호선": 1818,
       "3호선": 773,
-      "4호선": 887,
+      "4호선": 885,
       "5호선": 772,
       "6호선": 591,
       "7호선": 752,
@@ -40,5 +44,35 @@
     },
     "strayRows": 387,
     "joined": 1096
+  },
+  "linked": {
+    "공항철도": {
+      "trains": 794,
+      "passing": 1144,
+      "loose": 0,
+      "ambiguous": 0,
+      "broken": 0,
+      "renamed": {}
+    },
+    "신분당선": {
+      "trains": 599,
+      "passing": 0,
+      "loose": 0,
+      "ambiguous": 0,
+      "broken": 0,
+      "renamed": {}
+    },
+    "1호선": {
+      "trains": 1575,
+      "passing": 1542,
+      "loose": 39,
+      "ambiguous": 0,
+      "broken": 28,
+      "renamed": {
+        "송내": "서울역",
+        "제물포": "청량리",
+        "도원": "동묘앞"
+      }
+    }
   }
 }

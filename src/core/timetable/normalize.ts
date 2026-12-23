@@ -36,7 +36,7 @@ export function parseTime(time: string | null): number | undefined {
   return sec < 4 * 3600 ? sec + 86_400 : sec;
 }
 
-interface Draft { id: string; line: string; day: ServiceDay; dir: string; trainNo: string; dest: string; next: string; stops: { code: string; arr: number; dep: number }[] }
+interface Draft { id: string; line: string; day: ServiceDay; dir: string; trainNo: string; dest: string; next: string; stops: { code: string; arr: number; dep: number; ends?: boolean }[] }
 
 function problemOf(t: Draft, pairs: Map<string, number>, minPairCount: number): DropReason | undefined {
   if (t.stops.length < 2) return "single";
@@ -66,7 +66,7 @@ export function normalize(rows: RawRow[], o: { version: string; transfers?: Offi
     const key = `${row.stnCd}|${arr}|${dep}`;
     if (g.seen.has(key)) continue;
     g.seen.add(key);
-    g.stops.push({ code: row.stnCd, arr: (arr ?? dep)!, dep: (dep ?? arr)! });
+    g.stops.push({ code: row.stnCd, arr: (arr ?? dep)!, dep: (dep ?? arr)!, ends: dep === undefined });
   }
 
   const drafts: Draft[] = [];
@@ -79,7 +79,8 @@ export function normalize(rows: RawRow[], o: { version: string; transfers?: Offi
     const kept = stops.slice(first, last > first ? last + 1 : undefined);
     report.strayRows += stops.length - kept.length;
     const line = LINES[row.lineNm];
-    drafts.push({ id, line, day: DAYS[row.wkndSe], dir: row.upbdnbSe, trainNo: row.trainno, dest: row.arvlStnCd ?? "", next: row.lnkgTrainno ?? "", stops: kept });
+    // 표기된 종착역이 틀린 열차가 있다(9호선 심야). 출발 시각이 없는 마지막 역이 실제 종착역이다.
+    drafts.push({ id, line, day: DAYS[row.wkndSe], dir: row.upbdnbSe, trainNo: row.trainno, dest: (kept.at(-1)?.ends ? kept.at(-1)!.code : row.arvlStnCd) ?? "", next: row.lnkgTrainno ?? "", stops: kept });
     kept.slice(1).forEach((s, i) => { const k = `${line}|${kept[i].code}|${s.code}`; pairs.set(k, (pairs.get(k) ?? 0) + 1); });
   }
 

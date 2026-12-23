@@ -32,6 +32,17 @@ describe("열차 복원", () => {
     expect(d.dataset.trips[0].stops[1].slice(1)).toEqual([86320 - 400, 85950]);
     expect(d.dataset.trips[0].day).toBe("weekday");
   });
+  test("표기된 종착역보다 먼저 끝나는 열차는 실제로 끝나는 역을 행선지로 쓴다", () => {
+    const far = many(4, [A, B, C, ["d", "라", "23:59:00", null]]);
+    const early = many(4, [A, B, C], { arvlStnCd: "d", dptreStnCd: "a", upbdnbSe: "상행" });
+    const dests = run([...far, ...early]).dataset.trips.map((t) => t.parts[0].dest);
+    expect(dests.filter((d) => d === "다")).toHaveLength(4); expect(dests.filter((d) => d === "라")).toHaveLength(4);
+  });
+  test("종착역 행만 빠졌으면(마지막 역에 출발 시각이 있으면) 표기된 종착역을 그대로 쓴다", () => {
+    const far = many(4, [A, B, ["c", "다", "23:55:00", "23:55:30"], ["d", "라", "23:59:00", null]]);
+    const cut = many(4, [A, B, ["c", "다", "23:55:00", "23:55:30"]], { arvlStnCd: "d", dptreStnCd: "a", upbdnbSe: "상행" });
+    expect(new Set(run([...far, ...cut]).dataset.trips.map((t) => t.parts[0].dest))).toEqual(new Set(["라"]));
+  });
   test("똑같은 행은 한 번만 쓴다", () => {
     const rows = many(4, [A, B, C]);
     expect(names(run([...rows, ...rows]))).toBe("가나다");

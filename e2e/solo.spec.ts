@@ -63,22 +63,14 @@ test("지원하지 않는 역은 이유를 알리고 직접 입력으로 잇는�
   await expect(page.getByText("경로와 막차는 확인하지 않았어요")).toBeVisible();
 });
 
-test("주말에 시간표가 없는 1호선 역은 고를 수 없다", async ({ page }) => {
-  await at(page, "2026-12-26T20:00:00");
-  await page.goto("/solo");
-  await page.getByRole("button", { name: "집 근처" }).click();
-  await page.getByRole("searchbox").fill("의정부");
-  await expect(page.getByText("이 날은 유효한 시간표가 없어요.").first()).toBeVisible();
-});
-
-test("평일에 고른 역을 주말로 바꾸면 계산할 수 없다고 알린다", async ({ page }) => {
+test("평일에 고른 1호선 북쪽 역을 주말로 바꿔도 계산한다", async ({ page }) => {
   await at(page, "2026-12-23T20:00:00");
   await page.goto("/solo");
   await pick(page, "지금 있는 곳", "강남"); await pick(page, "집 근처", "의정부");
   await page.getByLabel("날짜").fill("2026-12-26");
   await page.getByRole("button", { name: "나갈 시각 보기" }).click();
-  await expect(page.getByRole("status")).toHaveText("계산할 수 없어요");
-  await expect(page.getByRole("button", { name: "나갈 시각 직접 입력" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^\d{2}:\d{2}에 나가세요$/);
+  await expect(page.getByText("의정부").first()).toBeVisible();
 });
 
 test("가까운 역: 허용하면 찾고, 좌표를 서버로 보내지 않는다", async ({ page, context }) => {
