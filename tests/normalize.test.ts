@@ -47,6 +47,20 @@ describe("열차 복원", () => {
     const old: Stop = ["b", "서구청", "23:52:00", "23:52:30"];
     expect(names(run(many(4, [A, old, C], { lineNm: "인천2호선" })))).toBe("가서해구청다");
   });
+  test("중간에 도착 시각이 없는 역은 서지 않고 지나가는 역이라 뺀다", () => {
+    const pass: Stop = ["b", "나", null, "23:52:00"];
+    expect(names(run(many(4, [A, pass, C])))).toBe("가다");
+  });
+  test("드문 급행이라도 지나가는 길이 흔하면 버리지 않는다", () => {
+    const express = train("E1", [A, ["b", "나", null, "23:52:00"], C]);
+    expect(run([...many(4, [A, B, C]), ...express]).dataset.trips.map((t) => t.stops.length).sort()).toEqual([2, 3, 3, 3, 3]);
+  });
+  test("마지막 행이 지나가는 역이면 표기된 종착역을 그대로 쓴다", () => {
+    const D: Stop = ["d", "라", "23:59:00", null];
+    const cut = many(4, [A, ["b", "나", "23:52:00", null], ["c", "다", null, "23:55:00"]], { arvlStnCd: "d", upbdnbSe: "상행" });
+    const trips = run([...many(4, [A, B, C, D]), ...cut]).dataset.trips;
+    expect(new Set(trips.map((t) => t.parts[0].dest))).toEqual(new Set(["라"])); expect(new Set(trips.map((t) => t.stops.length))).toEqual(new Set([4, 2]));
+  });
   test("똑같은 행은 한 번만 쓴다", () => {
     const rows = many(4, [A, B, C]);
     expect(names(run([...rows, ...rows]))).toBe("가나다");

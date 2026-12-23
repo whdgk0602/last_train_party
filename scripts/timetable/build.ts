@@ -18,8 +18,9 @@ const raw = readFileSync(rawPath), transferRaw = readFileSync(transferPath), tag
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const sources = [{ file: basename(rawPath), sha256: sha256(raw) }, { file: basename(transferPath), sha256: sha256(transferRaw) }, { file: basename(tagoPath), sha256: sha256(tagoRaw) }];
 
-// 공식 역 시간표에 없는 4호선 사당→남태령 한 정거장 열차. 쓰면 막차를 늦게 안내할 수 있어 뺀다. (DECISIONS.md M4)
-const UNCONFIRMED = new Set(["평일|4895|0433|0434", "주말|4897|0433|0434"]);
+// 공식 역 시간표에 없는 4호선 심야 열차. 앞 열차가 끝난 뒤 차고 쪽으로 더 가는 짧은 열차들이다. 쓰면 막차를 늦게 안내할 수 있어 뺀다.
+// 요일|번호|시발역|종착역. 시간표를 새로 받으면 scripts/eval/ghosts.ts로 다시 확인한다. (DECISIONS.md M4)
+const UNCONFIRMED = new Set(["평일|4895|0433|0434", "주말|4897|0433|0434", "평일|4892|0419|0409", "주말|4892|0419|0409", "주말|4894|0411|0409", "주말|K7003|1759|1762", "주말|K7005|1759|1762", "주말|K7335|1751|1759"]);
 const all: RawRow[] = JSON.parse(raw.toString("utf8"));
 const rows = all.filter((r) => !(r.lineNm === "4호선" && UNCONFIRMED.has([r.wkndSe, r.trainno, r.dptreStnCd, r.arvlStnCd].join("|"))));
 console.log("뺀 미확인 열차의 행", all.length - rows.length);
