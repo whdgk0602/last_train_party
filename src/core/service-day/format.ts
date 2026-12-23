@@ -1,4 +1,4 @@
-import { toKoreanDateTime } from "../core/service-day/service-day.ts";
+import { toKoreanDateTime } from "./service-day.ts";
 
 export const clock = (sec: number) => toKoreanDateTime("2026-01-01", sec).time;
 export const isNextDay = (sec: number) => sec >= 86_400;

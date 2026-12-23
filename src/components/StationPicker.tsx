@@ -8,7 +8,7 @@ import { Lines } from "./lines.tsx";
 
 interface Props {
   title: string; catalog: Station[]; day?: ServiceDay; withNearby?: boolean;
-  onPick(station: Station, walkMinutes?: number): void; onManual(): void; onClose(): void;
+  onPick(station: Station, walkMinutes?: number): void; onManual?(): void; onClose(): void;
 }
 type Locating = { state: "idle" | "asking" } | { state: "found"; list: Nearby[] } | { state: "failed"; message: string };
 
@@ -39,7 +39,7 @@ export function StationPicker({ title, catalog, day, withNearby, onPick, onManua
     if (none) return (
       <li key={s.id} className="station off">
         <div>{label}<p>{s.unsupported ? "아직 지원하지 않는 노선이에요." : "이 날은 유효한 시간표가 없어요."}</p></div>
-        <button type="button" className="text" onClick={onManual}>시각 직접 입력</button>
+        {onManual && <button type="button" className="text" onClick={onManual}>시각 직접 입력</button>}
       </li>
     );
     return (
@@ -57,7 +57,7 @@ export function StationPicker({ title, catalog, day, withNearby, onPick, onManua
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="역 이름" aria-label="역 이름" autoFocus autoComplete="off" enterKeyHint="search" />
       <div className="results">
         {query.trim() ? (
-          found.length ? <ul>{found.map((s) => row(s))}</ul> : <p className="hint">찾는 역이 없어요. 이름을 확인하거나, 나갈 시각을 알고 있다면 직접 입력해 주세요.</p>
+          found.length ? <ul>{found.map((s) => row(s))}</ul> : <p className="hint">찾는 역이 없어요. {onManual ? "이름을 확인하거나, 나갈 시각을 알고 있다면 직접 입력해 주세요." : "이름을 확인해 주세요."}</p>
         ) : withNearby && (
           <>
             <button type="button" className="second" onClick={locate} disabled={near.state === "asking"}>{near.state === "asking" ? "위치 확인 중" : "내 위치에서 가까운 역 찾기"}</button>
@@ -67,7 +67,7 @@ export function StationPicker({ title, catalog, day, withNearby, onPick, onManua
           </>
         )}
       </div>
-      <button type="button" className="text manual" onClick={onManual}>나갈 시각을 직접 입력할게요</button>
+      {onManual && <button type="button" className="text manual" onClick={onManual}>나갈 시각을 직접 입력할게요</button>}
     </dialog>
   );
 }

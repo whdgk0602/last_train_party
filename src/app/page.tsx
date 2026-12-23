@@ -1,6 +1,4 @@
-import { Planner } from "../components/Planner.tsx";
+import { Home } from "../components/Home.tsx";
 import { readCatalog } from "../core/timetable/store.ts";
 
-export default function Home() {
-  return <Planner catalog={readCatalog()} />;
-}
+export default function Page() { return <Home catalog={readCatalog()} />; }

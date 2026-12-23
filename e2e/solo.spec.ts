@@ -7,7 +7,7 @@ async function pick(page: Page, side: "지금 있는 곳" | "집 근처", name: 
   await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
 }
 async function plan(page: Page, from = "강남", to = "모란") {
-  await page.goto("/");
+  await page.goto("/solo");
   await pick(page, "지금 있는 곳", from);
   await pick(page, "집 근처", to);
   await page.getByRole("button", { name: "나갈 시각 보기" }).click();
@@ -44,7 +44,7 @@ test("시간이 흐르면 상태가 바뀐다", async ({ page }) => {
 
 test("자정이 지나도 전날 밤으로 계산한다", async ({ page }) => {
   await at(page, "2026-12-26T00:30:00");
-  await page.goto("/");
+  await page.goto("/solo");
   await expect(page.getByLabel("날짜")).toHaveValue("2026-12-25");
   await expect(page.getByText(/자정이 지났지만 12월 25일 금요일 밤/)).toBeVisible();
   await expect(page.getByText(/주말·공휴일 시간표/)).toBeVisible();
@@ -52,7 +52,7 @@ test("자정이 지나도 전날 밤으로 계산한다", async ({ page }) => {
 
 test("지원하지 않는 역은 이유를 알리고 직접 입력으로 잇는다", async ({ page }) => {
   await at(page, "2026-12-23T22:00:00");
-  await page.goto("/");
+  await page.goto("/solo");
   await page.getByRole("button", { name: "집 근처" }).click();
   await page.getByRole("searchbox").fill("문산");
   await expect(page.getByText("아직 지원하지 않는 노선이에요.")).toBeVisible();
@@ -65,7 +65,7 @@ test("지원하지 않는 역은 이유를 알리고 직접 입력으로 잇는�
 
 test("주말에 시간표가 없는 1호선 역은 고를 수 없다", async ({ page }) => {
   await at(page, "2026-12-26T20:00:00");
-  await page.goto("/");
+  await page.goto("/solo");
   await page.getByRole("button", { name: "집 근처" }).click();
   await page.getByRole("searchbox").fill("의정부");
   await expect(page.getByText("이 날은 유효한 시간표가 없어요.").first()).toBeVisible();
@@ -73,7 +73,7 @@ test("주말에 시간표가 없는 1호선 역은 고를 수 없다", async ({ 
 
 test("평일에 고른 역을 주말로 바꾸면 계산할 수 없다고 알린다", async ({ page }) => {
   await at(page, "2026-12-23T20:00:00");
-  await page.goto("/");
+  await page.goto("/solo");
   await pick(page, "지금 있는 곳", "강남"); await pick(page, "집 근처", "의정부");
   await page.getByLabel("날짜").fill("2026-12-26");
   await page.getByRole("button", { name: "나갈 시각 보기" }).click();
@@ -84,7 +84,7 @@ test("평일에 고른 역을 주말로 바꾸면 계산할 수 없다고 알린
 test("가까운 역: 허용하면 찾고, 좌표를 서버로 보내지 않는다", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]); await context.setGeolocation({ latitude: 37.4979, longitude: 127.0276 });
   const sent: string[] = []; page.on("request", (r) => sent.push(r.url() + (r.postData() ?? "")));
-  await page.goto("/");
+  await page.goto("/solo");
   await page.getByRole("button", { name: "지금 있는 곳" }).click();
   await page.getByRole("button", { name: "내 위치에서 가까운 역 찾기" }).click();
   await page.getByRole("button", { name: /강남.*걸어서/ }).first().click();
@@ -96,7 +96,7 @@ test("가까운 역: 허용하면 찾고, 좌표를 서버로 보내지 않는�
 });
 
 test("가까운 역: 거부해도 검색으로 계속한다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/solo");
   await page.getByRole("button", { name: "지금 있는 곳" }).click();
   await page.getByRole("button", { name: "내 위치에서 가까운 역 찾기" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "역 이름으로 찾아주세요" })).toBeVisible();

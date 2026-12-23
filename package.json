@@ -6,13 +6,15 @@
     "typecheck": "tsc --noEmit",
     "last-train": "node scripts/last-train.ts",
     "verify": "node scripts/verify/all-pairs.ts",
-    "dev": "next dev",
+    "dev": "node scripts/dev.ts",
     "build": "next build",
-    "start": "next start",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "preview": "next build && node scripts/dev.ts start"
   },
   "type": "module",
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -24,6 +26,7 @@
   "dependencies": {
     "@fontsource/gothic-a1": "^5.3.1",
     "next": "^16.5.3",
+    "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

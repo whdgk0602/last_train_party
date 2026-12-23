@@ -1,14 +1,17 @@
 # 진행 상황
 
-- M0, M1, M2 완료 (2026-12-23). 다음은 **M3. 모임 링크와 데모**이고 아직 시작하지 않았다.
-- M2는 `m2-solo-screen` 브랜치에 있다.
+- M0~M3 기능 완료 (2026-12-23). **M4. 공개**를 진행 중이다.
+- 미확인: iPhone 카카오톡 전체, Android 카카오톡에서 전용 주소 `.ics`. 사용자가 미확인으로 두고 진행하기로 했다.
 - 기획은 `SPEC-makcha.md`, 조사와 결정은 `DECISIONS.md`에 있다.
 
 ```text
-npm run dev                                   화면 열기 (http://localhost:3000)
+npm run dev                                   로컬 DB와 화면 켜기 (http://localhost:3000)
+npm run preview                               배포용 빌드로 켜기 (휴대폰 확인용)
 npm test                                      자동 테스트
 npm run build && npm run e2e                  휴대폰 크기 브라우저 테스트 (Chrome 필요)
 npm run typecheck                             타입 검사
 npm run last-train -- 강남 모란 2026-12-23    막차 확인
 npm run verify                                전체 역 쌍 검사 (약 4~5분)
 ```
+
+로컬 DB의 데이터는 `.data/`에 있다. 실제 서비스는 `DATABASE_URL`에 Supabase 주소를 넣는다.

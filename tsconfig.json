@@ -39,7 +39,9 @@
     ".next/types/**/*.ts",
     "e2e",
     "playwright.config.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "scripts/local-db.ts",
+    "scripts/dev.ts"
   ],
   "exclude": [
     "node_modules"

@@ -56,6 +56,42 @@ fieldset legend { float: left; padding: 0; }
 .error { margin: .5rem 0; color: var(--now); font-weight: 800; }
 .hint { margin-top: .75rem; font-size: .9rem; color: var(--soft); }
 
+.sign.one, .one .band { grid-template-columns: 1fr; }
+.one .side { text-align: center; }
+.text-field input { width: 13rem; max-width: 55vw; }
+.link { display: grid; place-items: center; text-decoration: none; }
+a { color: inherit; }
+.more { display: flex; justify-content: space-between; margin-top: 1.25rem; }
+.more a { padding: .6rem .25rem; text-underline-offset: .25em; }
+
+/* 모임 */
+.room { padding-top: 1.5rem; }
+.room > header { margin-bottom: 1rem; }
+.room > header h1 { font-size: 1.35rem; line-height: 1.3; }
+.room > header p { color: var(--soft); }
+.toast:not(:empty) { margin: 0 0 1rem; padding: .7rem 1rem; border-left: 5px solid var(--calm); background: var(--plate); }
+.warn { margin-top: .75rem; padding-left: .8rem; border-left: 5px solid var(--ready); font-weight: 800; }
+.join { margin: 1.5rem 0 2.5rem; }
+.room h2 { font-size: 1.25rem; line-height: 1.4; }
+.people { margin: 1.5rem 0; padding: .25rem 1rem; background: var(--plate); border-radius: 4px; }
+.people li { display: grid; grid-template-columns: 4rem 1fr auto; gap: .9rem; align-items: baseline; padding: .8rem 0; }
+.people li + li { border-top: 1px solid var(--rail); }
+.people time { font-size: 1.35rem; font-weight: 800; }
+.people b { font-size: 1.1rem; }
+.people p { display: flex; flex-wrap: wrap; gap: 0 .75rem; font-size: .925rem; color: var(--soft); }
+.people .left { font-size: .925rem; }
+.people .departed time, .people .missed time, .people .passed time, .people .unavailable time { color: var(--soft); }
+.mine { margin: 2.25rem 0; padding-top: 1.5rem; border-top: 3px solid var(--ink); }
+.mine > .go, .mine > .wide { width: 100%; margin-top: .9rem; }
+.recovery { display: grid; gap: .5rem; justify-items: start; margin: 1.25rem 0 .5rem; }
+.recovery p, .danger p { font-size: .925rem; color: var(--soft); }
+.danger { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.danger p { flex-basis: 100%; }
+.clock { margin: 0 0 1.5rem; padding: 0; border: 0; min-width: 0; }
+.clock legend { float: none; margin-bottom: .4rem; font-weight: 800; }
+.clock .choices label { flex: 1; }
+.clock p { margin-top: .4rem; font-size: .875rem; color: var(--soft); }
+
 /* 역 고르기 */
 .picker { width: min(30rem, 100%); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 1rem 1.25rem; border: 0; background: var(--tile); color: var(--ink); }
 .picker[open] { display: flex; flex-direction: column; }
@@ -79,7 +115,7 @@ fieldset legend { float: left; padding: 0; }
 .relaxed .status, .departed .status { color: var(--calm); }
 .prepare .status { color: var(--ready); }
 .leave_now .status, .missed .status, .passed .status { color: var(--now); }
-.answer h1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .6rem; font-size: 1.35rem; }
+.answer h1, .answer h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .6rem; font-size: 1.35rem; }
 .answer .big { font-size: clamp(3.5rem, 20vw, 6rem); line-height: 1.05; letter-spacing: -.05em; }
 .missed .big, .passed .big, .departed .big { color: var(--soft); }
 .answer .reason { margin: .25rem 0 1rem; line-height: 1.4; }

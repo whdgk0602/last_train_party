@@ -27,7 +27,10 @@ export function warmUp() {
   plan("강남", "잠실", "2026-12-26");
 }
 
-function isDate(value: string) {
+export const isStation = (id: unknown): id is string => typeof id === "string" && load().stations.has(id);
+export const dataDate = () => load().dataDate;
+
+export function isDate(value: string) {
   try { dayTypeOf(value); return /^\d{4}-\d{2}-\d{2}$/.test(value); } catch { return false; }
 }
 
@@ -35,8 +38,8 @@ function isDate(value: string) {
 export function planFor(body: unknown): PlanView | { error: string } {
   const { origin, home, date } = (body ?? {}) as Record<string, unknown>;
   if (typeof origin !== "string" || typeof home !== "string" || typeof date !== "string") return { error: "역과 날짜가 필요합니다" };
-  const { plan, stations, nameOf, dataDate } = load();
-  if (!stations.has(origin) || !stations.has(home)) return { error: "지원하지 않는 역입니다" };
+  const { plan, nameOf, dataDate } = load();
+  if (!isStation(origin) || !isStation(home)) return { error: "지원하지 않는 역입니다" };
   if (!isDate(date)) return { error: "날짜가 올바르지 않습니다" };
 
   const view = (j: Journey): JourneyView => ({

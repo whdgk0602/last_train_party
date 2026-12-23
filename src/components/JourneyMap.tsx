@@ -1,6 +1,6 @@
 import type { JourneyView } from "../server/plan.ts";
 import { ENTRY_MINUTES } from "../core/departure/departure.ts";
-import { clock, isNextDay, minutes } from "./clock.ts";
+import { clock, isNextDay, minutes } from "../core/service-day/format.ts";
 import { lineColor } from "./lines.tsx";
 
 const Time = ({ sec }: { sec: number }) => <time>{clock(sec)}{isNextDay(sec) && <small>다음 날</small>}</time>;
