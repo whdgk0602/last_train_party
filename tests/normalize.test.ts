@@ -43,6 +43,10 @@ describe("열차 복원", () => {
     const cut = many(4, [A, B, ["c", "다", "23:55:00", "23:55:30"]], { arvlStnCd: "d", dptreStnCd: "a", upbdnbSe: "상행" });
     expect(new Set(run([...far, ...cut]).dataset.trips.map((t) => t.parts[0].dest))).toEqual(new Set(["라"]));
   });
+  test("원본에 남은 옛 역 이름을 지금 이름으로 바꾼다", () => {
+    const old: Stop = ["b", "서구청", "23:52:00", "23:52:30"];
+    expect(names(run(many(4, [A, old, C], { lineNm: "인천2호선" })))).toBe("가서해구청다");
+  });
   test("똑같은 행은 한 번만 쓴다", () => {
     const rows = many(4, [A, B, C]);
     expect(names(run([...rows, ...rows]))).toBe("가나다");
@@ -109,4 +113,9 @@ describe("새 버전 검사", () => {
     const next = run([...many(4, [A, B, C]), ...many(4, [A, B, C], { wkndSe: "주말" }), ...bad]);
     expect(compareWithPrevious(good, next)).toEqual([expect.stringContaining("8호선")]);
   });
+});
+
+test("역 이름만 바뀌면 자료가 사라진 것으로 보지 않는다", () => {
+  const prev = run(many(4, [A, B, C])), next = run(many(4, [A, ["b", "새나", "23:52:00", "23:52:30"], C]));
+  expect(compareWithPrevious(prev, next)).toEqual([]);
 });

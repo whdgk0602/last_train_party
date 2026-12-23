@@ -44,6 +44,11 @@ describe("가까운 역", () => {
   });
 });
 
+test("바뀌기 전 이름으로도 새 이름의 역을 찾는다", () => {
+  const list = buildCatalog(build([{ line: "인천2호선", id: "S", path: "서해구청 23:00, 석남 23:05" }]), [], []);
+  expect(searchStations(list, "서구청").map((s) => s.id)).toEqual(["서해구청"]);
+});
+
 test("좌표 파일의 옛 역 이름을 바꾼다", () => {
   const csv = "연번,호선,고유역번호(외부역코드),역명,위도,경도,작성일자,작성기준일\r\n1,1,150,서울,37.5,126.9,x,y\r\n2,4,409,당고개,37.6,127.0,x,y\r\n3,7,2730,뚝섬유원지,37.5,127.0,x,y\r\n";
   expect(parseCoordinateCsv(csv).map((c) => c.name)).toEqual(["서울역", "불암산", "자양"]);

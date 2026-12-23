@@ -17,6 +17,8 @@ const LINES: Record<string, string> = {
   신분당선: "신분당선", 수인분당선: "수인분당선", 공항철도: "공항철도", 인천선: "인천1호선", 인천2호선: "인천2호선",
 };
 const DAYS: Record<string, ServiceDay> = { 평일: "weekday", 주말: "weekend" };
+/** 원본에 남은 옛 이름 → 지금 이름 */
+const RENAMED: Record<string, string> = { 서구청: "서해구청" };
 /** 이름은 다르지만 환승할 수 있는 같은 역 */
 const SAME_STATION: Record<string, string> = { 이수: "총신대입구" };
 export const stationOf = (name: string) => SAME_STATION[name] ?? name;
@@ -52,7 +54,8 @@ export function normalize(rows: RawRow[], o: { version: string; transfers?: Offi
   const names = new Map<string, Stop>();
   const groups = new Map<string, { row: RawRow; seen: Set<string>; stops: Draft["stops"] }>();
 
-  for (const row of rows) {
+  for (const source of rows) {
+    const row = source.stnNm && RENAMED[source.stnNm] ? { ...source, stnNm: RENAMED[source.stnNm] } : source;
     const line = LINES[row.lineNm], day = DAYS[row.wkndSe];
     const arr = parseTime(row.trainArvlTm), dep = parseTime(row.trainDptreTm);
     if (!line || !day || !row.stnCd || !row.stnNm || (arr ?? dep) === undefined) continue;
@@ -134,13 +137,13 @@ const MAX_DROP_RATE_INCREASE = 0.02;
 /** 새 시간표를 쓰면 안 되는 이유. 비어 있으면 통과다. */
 export function compareWithPrevious(prev: Normalized, next: Normalized): string[] {
   const served = (n: Normalized, day: ServiceDay) =>
-    new Set(n.dataset.trips.filter((t) => t.day === day).flatMap((t) => t.stops.map((s) => `${t.line} ${n.dataset.stops[s[0]].name}`)));
+    new Map(n.dataset.trips.filter((t) => t.day === day).flatMap((t) => t.stops.map((s) => [n.dataset.stops[s[0]].id, `${t.line} ${n.dataset.stops[s[0]].name}`])));
   const rate = (n: Normalized, line: string) =>
     Object.values(n.report.dropped[line] ?? {}).reduce((a, b) => a + b, 0) / (n.report.total[line] || 1);
   const problems: string[] = [];
   for (const day of ["weekday", "weekend"] as const) {
     const now = served(next, day);
-    const lost = [...served(prev, day)].filter((s) => !now.has(s));
+    const lost = [...served(prev, day)].filter(([id]) => !now.has(id)).map(([, name]) => name);
     if (lost.length) problems.push(`${day} 자료가 사라진 역 ${lost.length}곳: ${lost.slice(0, 5).join(", ")}`);
   }
   for (const line of Object.keys(next.report.total)) {

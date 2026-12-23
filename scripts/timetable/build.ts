@@ -55,7 +55,7 @@ mkdirSync(TIMETABLE_DIR, { recursive: true });
 const file = `${version}.json.gz`;
 const packed = gzipSync(JSON.stringify(dataset), { level: 9 });
 writeFileSync(join(TIMETABLE_DIR, file), packed);
-writeFileSync(join(TIMETABLE_DIR, "stations.json"), "[\n" + buildCatalog(dataset, rows, coordinates).map((s) => JSON.stringify(s)).join(",\n") + "\n]\n");
+writeFileSync(join(TIMETABLE_DIR, "stations.json"), "[\n" + buildCatalog(dataset, rows.filter((r) => dataset.stops.every((s) => s.id !== r.stnCd)), coordinates).map((s) => JSON.stringify(s)).join(",\n") + "\n]\n");
 const current: Current = { version, file, validAt, sources, report, linked };
 writeFileSync(join(TIMETABLE_DIR, "current.json"), JSON.stringify(current, null, 2) + "\n");
 console.log(`저장: ${file} (${(packed.length / 1e6).toFixed(1)}MB)`);
