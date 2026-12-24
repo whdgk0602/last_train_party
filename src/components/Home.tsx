@@ -14,7 +14,7 @@ export function Home({ catalog }: { catalog: Station[] }) {
   return (
     <>
       <Brand home />
-      <div className="handrail" aria-hidden><div className="bench hero">{Array.from({ length: SEATS }, (_, i) => <Seat key={i} standing={i === STANDING} first={i === STANDING} />)}</div></div>
+      <div className="handrail" aria-hidden><div className="bench hero">{Array.from({ length: SEATS }, (_, i) => <Seat key={i} look={i === STANDING ? "leave_now" : "relaxed"} first={i === STANDING} />)}</div></div>
       <main className="page split">
         <div className="intro">
           <h1 className="ask">우리, 몇 시에 <span>일어나야 해?</span></h1>

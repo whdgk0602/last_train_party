@@ -16,7 +16,7 @@ async function create(page: Page) {
   await page.getByLabel("모임 이름").fill("송년회");
   await page.getByLabel("날짜").fill(DATE);
   await page.getByRole("button", { name: "모임 만들기" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("송년회");
+  await expect(page.getByText("송년회")).toBeVisible();
   return page.url();
 }
 async function join(page: Page, name: string, home: string) {
@@ -25,7 +25,8 @@ async function join(page: Page, name: string, home: string) {
   await page.getByRole("button", { name: "참여하기" }).click();
   await expect(page.getByRole("heading", { name: /^나는 / })).toBeVisible();
 }
-const people = (page: Page) => page.getByRole("list", { name: "참여자" }).getByRole("listitem");
+const people = (page: Page) => page.getByRole("region", { name: "참여자" }).getByRole("listitem");
+const group = (page: Page, status: string) => page.getByRole("region", { name: "참여자" }).getByRole("list", { name: status });
 
 test("두 사람이 참여하고, 먼저 갈 사람이 출발하면 다음 사람으로 넘어간다", async ({ browser }) => {
   test.setTimeout(45_000);
@@ -42,15 +43,15 @@ test("두 사람이 참여하고, 먼저 갈 사람이 출발하면 다음 사�
 
   await b.getByRole("button", { name: "출발했어요" }).click();
   await expect(b.getByRole("button", { name: "출발 취소" })).toBeVisible();
-  await expect(people(a).filter({ hasText: "지연" })).toContainText("출발했어요", { timeout: 15_000 }); // 새로 고치지 않아도 10초 안에 바뀐다
-  await expect(a.getByRole("heading", { level: 2 }).first()).toHaveText("23:47민수");
+  await expect(group(a, "출발했어요")).toContainText("지연", { timeout: 15_000 }); // 새로 고치지 않아도 10초 안에 바뀐다
+  await expect(a.getByRole("heading", { level: 2 }).first()).toContainText("민수 님이 23:47에 먼저 일어나요");
 
   await a.getByRole("button", { name: "결과 복사" }).click();
   await expect(a.getByText("결과를 복사했어요")).toBeVisible();
   expect(await clip(a)).toBe("[송년회] 첫 출발 23:47 민수\n시간표 기준이라 실제 운행과 다를 수 있어요");
 
   await b.getByRole("button", { name: "출발 취소" }).click();
-  await b.getByRole("button", { name: "모임에서 나가기" }).click(); await b.getByRole("group", { name: "모임에서 나가기" }).getByRole("button", { name: "모임에서 나가기" }).click();
+  await b.getByRole("button", { name: "모임에서 나가기" }).click(); await b.getByRole("dialog", { name: "모임에서 나가기" }).getByRole("button", { name: "모임에서 나가기" }).click();
   await expect(people(b)).toHaveCount(1); await expect(b.getByRole("button", { name: "참여하기" })).toBeVisible();
 });
 
@@ -67,7 +68,7 @@ test("시각을 모르는 사람이 있으면 제목과 복사한 글에서 알�
   await b.getByRole("button", { name: "내 정보 바꾸기" }).click();
   await b.getByText("나갈 시각 직접 입력").click();
   await b.getByLabel("나갈 시각", { exact: true }).fill("22:30"); await b.getByRole("button", { name: "저장" }).click();
-  await expect(b.getByRole("heading", { level: 2 }).first()).toHaveText("22:30지연"); await expect(b.getByText("님의 시각을 몰라요")).toHaveCount(0);
+  await expect(b.getByRole("heading", { level: 2 }).first()).toContainText("지연 님이 22:30에 먼저 일어나요"); await expect(b.getByText("님의 시각을 몰라요")).toHaveCount(0);
   await expect(people(b).first()).toContainText("직접 입력");
 });
 
@@ -80,11 +81,11 @@ test("복구 링크로 다른 브라우저에서 이어 쓰고, 주소에서 토
   await c.goto(link);
   await expect(c.getByRole("heading", { name: "나는 23:47에 나가요" })).toBeVisible();
   expect(c.url()).not.toContain("#"); expect(requested.join()).not.toContain(link.split("=")[1]);
-  await expect(c.getByRole("heading", { name: "모임 관리" })).toHaveCount(0);
+  await expect(c.getByRole("region", { name: "방장 메뉴" })).toHaveCount(0);
   const [cookie] = await c.context().cookies(new URL(link).origin + `/api/rooms/${link.match(/m\/([\w-]+)/)![1]}`);
   expect(cookie).toMatchObject({ name: "member", httpOnly: true, secure: true, sameSite: "Lax" });
   // 새로 만들면 이전 링크는 못 쓴다
-  await a.reload(); await a.getByRole("button", { name: "내 링크 만들기" }).click(); await expect(a.getByRole("button", { name: "내 링크 복사" })).toBeVisible();
+  await a.reload(); await a.getByRole("button", { name: "내 링크 만들기" }).click(); await a.getByRole("dialog").getByRole("button", { name: "내 링크 만들기" }).click(); await expect(a.getByRole("button", { name: "내 링크 복사" })).toBeVisible();
   const d = await phone(browser); await d.goto(link); await expect(d.getByText("더 이상 쓸 수 없는 링크예요")).toBeVisible();
 });
 
@@ -92,8 +93,8 @@ test("방장은 모임을 바꾸고 지운다", async ({ browser }) => {
   const a = await phone(browser), b = await phone(browser);
   const url = await create(a); await b.goto(url);
   await a.getByRole("button", { name: "모임 정보 바꾸기" }).click(); await a.getByLabel("모임 이름").fill("신년회"); await a.getByRole("button", { name: "저장" }).click();
-  await expect(a.getByRole("heading", { level: 1 })).toHaveText("신년회");
-  await a.getByRole("button", { name: "모임 지우기" }).click(); await a.getByRole("group").getByRole("button", { name: "모임 지우기" }).click();
+  await expect(a.getByText("신년회")).toBeVisible();
+  await a.getByRole("button", { name: "모임 지우기" }).click(); await a.getByRole("dialog").getByRole("button", { name: "모임 지우기" }).click();
   await expect(a.getByText("없거나 이미 끝난 모임이에요.")).toBeVisible(); await b.reload(); await expect(b.getByText("없거나 이미 끝난 모임이에요.")).toBeVisible();
 });
 
@@ -108,12 +109,12 @@ test("캘린더 파일은 로그인 정보 없이 전용 주소로 열린다", a
 
 test("데모에서 시각을 바꾸면 상태와 첫 출발이 바뀐다", async ({ page }) => {
   await page.goto("/demo");
-  const head = page.getByRole("heading", { level: 2 }).first();
-  await expect(head).toHaveText("23:09민수"); await expect(people(page)).toHaveCount(4); await expect(people(page).first()).toContainText("슬슬 준비하세요");
-  await page.locator("fieldset").getByText("23:10").click(); await expect(people(page).first()).toContainText("지금 출발하세요");
-  await page.getByRole("button", { name: "출발했어요" }).click(); await expect(head).toHaveText("23:25지연");
-  await page.getByRole("button", { name: "출발 취소" }).click(); await page.locator("fieldset").getByText("23:22").click(); await expect(page.getByText("민수 님은 계산된 지하철 막차를 타기 어려워요")).toBeVisible();
-  await expect(page.getByText("데모용 시각")).toBeVisible();
+  const head = page.getByRole("heading", { level: 2 }).first(), at = (time: string) => page.locator("fieldset:visible").getByText(time);
+  await expect(head).toContainText("민수 님이 23:09에 먼저 일어나요"); await expect(people(page)).toHaveCount(4); await expect(group(page, "슬슬 준비하세요")).toContainText("민수 (나)");
+  await at("23:10").click(); await expect(group(page, "지금 출발하세요")).toContainText("민수 (나)");
+  await page.getByRole("button", { name: "출발했어요" }).click(); await expect(head).toContainText("지연 님이 23:25에 먼저 일어나요");
+  await page.getByRole("button", { name: "출발 취소" }).click(); await at("23:22").click(); await expect(page.getByText("민수 님은 계산된 지하철 막차를 타기 어려워요")).toBeVisible();
+  await expect(page.getByRole("group", { name: "데모용 시각" })).toBeVisible();
 });
 
 test("같은 곳에서 방을 너무 많이 만들면 막는다", async ({ request }) => {

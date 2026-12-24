@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { fromTimetable, serviceSecondsAt, statusOf, type Departure } from "../core/departure/departure.ts";
 import type { PlanView } from "../server/plan.ts";
 import { clock, dateLabel, duration, isNextDay } from "../core/service-day/format.ts";
-import { Details, Notes, REASON, STATUS_TEXT } from "./Details.tsx";
+import { DataNote, REASON, Route, STATUS_TEXT } from "./Details.tsx";
 
 interface Props { date: string; walk: number; buffer: number; plan?: PlanView; manual?: Departure; onEdit(): void; onManual(): void }
 
@@ -38,14 +38,14 @@ export function Result({ date, walk, buffer, plan, manual, onEdit, onManual }: P
         )}
       </section>
 
-      {departure && <Details plan={plan} walk={walk} buffer={buffer} />}
+      {departure && <Route plan={plan} walk={walk} buffer={buffer} solo />}
 
       <div className="actions">
         {departure && <button type="button" className="second" aria-pressed={departed} onClick={() => setDeparted(!departed)}>{departed ? "출발 취소" : "출발했어요"}</button>}
         <button type="button" className="second" onClick={onEdit}>다시 고르기</button>
       </div>
 
-      {ok && <Notes dataDate={ok.dataDate} plan={ok} />}
+      {ok && <DataNote dataDate={ok.dataDate} />}
     </main>
   );
 }
