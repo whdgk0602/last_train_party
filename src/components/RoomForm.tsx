@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Station } from "../core/stations/catalog.ts";
 import type { RoomInfo } from "../server/rooms.ts";
-import { currentDate, DateField, dayOf, Sign, TextField, WalkField } from "./fields.tsx";
+import { currentDate, DateField, DateNote, dayOf, StationField, TextField, WalkField, type FormError } from "./fields.tsx";
 import { StationPicker } from "./StationPicker.tsx";
 
 /** 모임을 만들거나 방장이 고칠 때 쓴다. */
@@ -14,28 +14,33 @@ export function RoomForm({ catalog, initial, submitLabel, onSubmit }: { catalog:
   const [walk, setWalk] = useState(initial?.walk ?? 10);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<FormError>();
   // 미리 만들어 둔 페이지에 옛 날짜가 남지 않게 브라우저에서 정한다.
   useEffect(() => { const d = currentDate(); setToday(d); setDate((v) => v || d); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    if (!origin) return setError("모임 장소에서 가까운 역을 골라주세요.");
+    setError(undefined);
+    if (!origin) return setError({ at: "origin", text: "모임 장소에서 가까운 역을 골라주세요." });
     setBusy(true);
-    try { await onSubmit({ title, date, origin: origin.id, walk }); } catch (err) { setError((err as Error).message); setBusy(false); }
+    try { await onSubmit({ title, date, origin: origin.id, walk }); } catch (err) { setError({ text: (err as Error).message }); setBusy(false); }
   }
   return (
-    <form onSubmit={submit} noValidate>
-      <Sign sides={[{ label: "모임 장소", station: origin, onPick: () => setPicking(true) }]} />
-      <TextField id="title" label="모임 이름" value={title} max={30} placeholder="없어도 돼요" onChange={setTitle} />
-      <DateField date={date} today={today} onChange={setDate} />
-      <WalkField walk={walk} onChange={setWalk} />
-      {error && <p className="error" role="alert">{error}</p>}
+    <form className="form" onSubmit={submit} noValidate>
+      <div className="pair wide">
+        <StationField id="origin" label="모임 장소" station={origin} error={error} onPick={() => setPicking(true)} />
+        <TextField id="title" label="모임 이름" value={title} max={30} placeholder="없어도 돼요" onChange={setTitle} />
+      </div>
+      <div className="pair">
+        <DateField date={date} today={today} onChange={setDate} />
+        <WalkField walk={walk} onChange={setWalk} />
+      </div>
+      <DateNote date={date} today={today} />
+      {error && !error.at && <p className="error" role="alert">{error.text}</p>}
       <button type="submit" className="go" disabled={busy || !date}>{busy ? "저장 중" : submitLabel}</button>
       {picking && (
         <StationPicker title="모임 장소의 역" catalog={catalog} day={date ? dayOf(date) : undefined} withNearby onClose={() => setPicking(false)}
-          onPick={(s, minutes) => { setOrigin(s); if (minutes) setWalk(Math.min(60, minutes)); setPicking(false); setError(""); }} />
+          onPick={(s, minutes) => { setOrigin(s); if (minutes) setWalk(Math.min(60, minutes)); setPicking(false); setError(undefined); }} />
       )}
     </form>
   );

@@ -65,8 +65,8 @@ test("시각을 모르는 사람이 있으면 제목과 복사한 글에서 알�
   expect(await clip(b)).toContain("지연 님의 시각을 몰라요");
   // 직접 입력으로 바꾸면 경고가 사라진다
   await b.getByRole("button", { name: "내 정보 바꾸기" }).click();
-  await b.getByRole("button", { name: "집 근처" }).click(); await b.getByRole("button", { name: "나갈 시각을 직접 입력할게요" }).click();
-  await b.getByLabel("나갈 시각").fill("22:30"); await b.getByRole("button", { name: "저장" }).click();
+  await b.getByText("나갈 시각 직접 입력").click();
+  await b.getByLabel("나갈 시각", { exact: true }).fill("22:30"); await b.getByRole("button", { name: "저장" }).click();
   await expect(b.getByRole("heading", { level: 2 }).first()).toHaveText("22:30지연"); await expect(b.getByText("님의 시각을 몰라요")).toHaveCount(0);
   await expect(people(b).first()).toContainText("직접 입력");
 });

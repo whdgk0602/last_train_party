@@ -55,7 +55,7 @@ test("지원하지 않는 역은 이유를 알리고 직접 입력으로 잇는�
   await page.goto("/solo");
   await page.getByRole("button", { name: "집 근처" }).click();
   await page.getByRole("searchbox").fill("문산");
-  await expect(page.getByText("아직 지원하지 않는 노선이에요.")).toBeVisible();
+  await expect(page.getByText("아직 시간표가 없는 노선이라 막차를 계산할 수 없어요.").first()).toBeVisible();
   await page.getByRole("button", { name: "시각 직접 입력" }).first().click();
   await page.getByLabel("나갈 시각").fill("00:20");
   await page.getByRole("button", { name: "나갈 시각 보기" }).click();
