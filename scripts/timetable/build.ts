@@ -20,9 +20,11 @@ const sources = [{ file: basename(rawPath), sha256: sha256(raw) }, { file: basen
 
 // 공식 역 시간표에 없는 4호선 심야 열차. 앞 열차가 끝난 뒤 차고 쪽으로 더 가는 짧은 열차들이다. 쓰면 막차를 늦게 안내할 수 있어 뺀다.
 // 요일|번호|시발역|종착역. 시간표를 새로 받으면 scripts/eval/ghosts.ts로 다시 확인한다. (DECISIONS.md M4)
-const UNCONFIRMED = new Set(["평일|4895|0433|0434", "주말|4897|0433|0434", "평일|4892|0419|0409", "주말|4892|0419|0409", "주말|4894|0411|0409", "주말|K7003|1759|1762", "주말|K7005|1759|1762", "주말|K7335|1751|1759"]);
+const UNCONFIRMED = new Set(["평일|4895|0433|0434", "주말|4897|0433|0434", "평일|4892|0419|0409", "주말|4892|0419|0409", "주말|4894|0411|0409", "주말|K7003|1759|1762", "주말|K7005|1759|1762", "주말|K7335|1751|1759",
+  // 2호선 신정지선 00:01. 토요일에는 있지만 휴일에는 없다. 주말 시간표가 하나라 양쪽에 있는 열차만 쓴다.
+  "주말|5907|0200|0247"]);
 const all: RawRow[] = JSON.parse(raw.toString("utf8"));
-const rows = all.filter((r) => !(r.lineNm === "4호선" && UNCONFIRMED.has([r.wkndSe, r.trainno, r.dptreStnCd, r.arvlStnCd].join("|"))));
+const rows = all.filter((r) => !(["2호선", "4호선"].includes(r.lineNm) && UNCONFIRMED.has([r.wkndSe, r.trainno, r.dptreStnCd, r.arvlStnCd].join("|"))));
 console.log("뺀 미확인 열차의 행", all.length - rows.length);
 const decode = (b: Buffer) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("euc-kr", { fatal: true }).decode(b); } };
 const transfers = parseTransferCsv(decode(transferRaw));

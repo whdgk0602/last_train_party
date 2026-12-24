@@ -51,6 +51,14 @@ describe("열차 복원", () => {
     const pass: Stop = ["b", "나", null, "23:52:00"];
     expect(names(run(many(4, [A, pass, C])))).toBe("가다");
   });
+  test("표기된 종착역에 도착 시각이 없으면 지나가는 역이 아니라 끝나는 역이다", () => {
+    expect(names(run(many(4, [A, B, ["c", "다", null, "23:55:00"]])))).toBe("가나다");
+  });
+  test("도착 시각만 크게 틀린 역은 출발 시각을 도착으로 쓴다", () => {
+    // 인천2호선 검암역 평일은 도착이 출발보다 35분 이르게 적혀 있다.
+    const d = run(many(4, [A, ["b", "나", "23:17:00", "23:52:30"], C]));
+    expect(names(d)).toBe("가나다"); expect(d.dataset.trips[0].stops[1].slice(1)).toEqual([85950, 85950]); expect(d.report.strayRows).toBe(0);
+  });
   test("드문 급행이라도 지나가는 길이 흔하면 버리지 않는다", () => {
     const express = train("E1", [A, ["b", "나", null, "23:52:00"], C]);
     expect(run([...many(4, [A, B, C]), ...express]).dataset.trips.map((t) => t.stops.length).sort()).toEqual([2, 3, 3, 3, 3]);

@@ -24,6 +24,8 @@ const SAME_STATION: Record<string, string> = { 이수: "총신대입구" };
 export const stationOf = (name: string) => SAME_STATION[name] ?? name;
 
 const MAX_GAP_SEC = 15 * 60;
+/** 이보다 오래 서 있으면 도착 시각이 잘못 적힌 것으로 본다. 출발 시각을 도착으로 써도 안내가 늦어지지 않는다. */
+const MAX_DWELL_SEC = 20 * 60;
 const MAX_JOIN_SEC = 2 * 60;
 /** 번호만 바뀌고 승객이 계속 타고 가는 곳. 회차하는 종착역은 넣지 않는다. */
 const isThrough = (line: string, stop: string, from: string, to: string) =>
@@ -57,7 +59,8 @@ export function normalize(rows: RawRow[], o: { version: string; transfers?: Offi
   for (const source of rows) {
     const row = source.stnNm && RENAMED[source.stnNm] ? { ...source, stnNm: RENAMED[source.stnNm] } : source;
     const line = LINES[row.lineNm], day = DAYS[row.wkndSe];
-    const arr = parseTime(row.trainArvlTm), dep = parseTime(row.trainDptreTm);
+    const dep = parseTime(row.trainDptreTm), written = parseTime(row.trainArvlTm);
+    const arr = written !== undefined && dep !== undefined && dep - written > MAX_DWELL_SEC ? dep : written;
     if (!line || !day || !row.stnCd || !row.stnNm || (arr ?? dep) === undefined) continue;
     const stop = names.get(row.stnCd);
     if (stop && (stop.line !== line || stop.name !== row.stnNm)) throw new Error(`역 코드가 겹칩니다: ${row.stnCd}`);
@@ -81,8 +84,8 @@ export function normalize(rows: RawRow[], o: { version: string; transfers?: Offi
     const last = stops.findLastIndex((s) => s.code === row.arvlStnCd);
     const whole = stops.slice(first, last > first ? last + 1 : undefined);
     report.strayRows += stops.length - whole.length;
-    // 시발역이 아닌데 도착 시각이 없으면 급행이 서지 않고 지나가는 역이다.
-    const kept = whole.filter((s, i) => i === 0 || !s.pass);
+    // 시발역도 종착역도 아닌데 도착 시각이 없으면 급행이 서지 않고 지나가는 역이다. 종착역에 도착 시각이 없는 노선이 있다(5호선 하남검단산).
+    const kept = whole.filter((s, i) => i === 0 || !s.pass || (i === whole.length - 1 && s.code === row.arvlStnCd));
     const line = LINES[row.lineNm];
     // 표기된 종착역이 틀린 열차가 있다(9호선 심야). 출발 시각이 없는 마지막 역이 실제 종착역이다.
     drafts.push({ id, line, day: DAYS[row.wkndSe], dir: row.upbdnbSe, trainNo: row.trainno, dest: (whole.at(-1)?.ends ? whole.at(-1)!.code : row.arvlStnCd) ?? "", next: row.lnkgTrainno ?? "", path: whole.map((s) => s.code), stops: kept });

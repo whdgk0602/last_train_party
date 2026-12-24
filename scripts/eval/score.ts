@@ -6,27 +6,24 @@ import { readDataset } from "../../src/core/timetable/store.ts";
 import { stationOf } from "../../src/core/timetable/normalize.ts";
 import { makeTransferLookup } from "../../src/core/timetable/transfers.ts";
 import type { OfficialTrain } from "./collect-official.ts";
-import { latestDeparture, minutes, splitBackward, type TruthTrain } from "./truth.ts";
+import { cleanStops, minutes, splitRuns, towards, type TruthTrain } from "./truth.ts";
 
 const [officialPath, segmentPath, only] = process.argv.slice(2);
 const data = readDataset(), plan = createPlanner(data), lookup = makeTransferLookup(data.transfers);
 const stops = new Map(data.stops.map((s) => [s.id, s])), at = new Map(data.stops.map((s) => [`${s.line}|${s.station}`, s]));
 const lineOf = (l: string) => (l === "인천선" ? "인천1호선" : l.replace(/^0(\d호선)$/, "$1"));
 const unknown = new Set<string>();
+const SHINBUNDANG = ["신사", "논현", "신논현", "강남", "양재", "양재시민의숲", "청계산입구", "판교", "정자", "미금", "동천", "수지구청", "성복", "상현", "광교중앙", "광교"];
 const weeks = new Map<string, TruthTrain[]>();
-let filled = 0;
 for (const t of Object.values(JSON.parse(readFileSync(officialPath, "utf8")) as Record<string, OfficialTrain>)) {
   const line = lineOf(t.line), list: TruthTrain["stops"] = [];
-  t.stops.forEach(([name, a, d], i) => {
-    const station = stationOf(name.replace(/\(.*\)$/, "").trim());
-    if (!at.has(`${line}|${station}`)) { unknown.add(`${line} ${name}`); return; }
-    let arr = minutes(a) ?? minutes(d), dep = minutes(d) ?? minutes(a);
-    // 00:00은 빈칸으로 나온다. 앞뒤가 23시대와 0시대일 때만 채운다.
-    const before = list.at(-1)?.dep, rest = t.stops.slice(i + 1), after = rest.map((s) => minutes(s[1]) ?? minutes(s[2])).find((x) => x !== undefined);
-    if (arr === undefined && before !== undefined && before >= 1435 && before < 1440 && (rest.length ? after !== undefined && after > 1440 && after <= 1445 : true)) { arr = dep = 1440; filled++; }
-    if (arr !== undefined) list.push({ station, arr, dep: dep! });
-  });
-  weeks.set(t.week, [...(weeks.get(t.week) ?? []), ...splitBackward({ line, no: t.no, stops: list })]);
+  // 신분당선은 여러 운행이 섞여 있어 정렬하지 않고 그대로 푼다. 통과역이 없으므로 빈칸은 모두 00:00이다.
+  for (const s of line === "신분당선" ? t.stops.flatMap((r) => { const arr = minutes(r[1]) ?? minutes(r[2]) ?? 1440, dep = minutes(r[2]) ?? (arr === 1439 ? 1440 : arr); return [{ station: r[0].replace(/\(.*\)$/, "").trim(), arr, dep }]; }) : cleanStops(t.stops)) {
+    const station = stationOf(s.station);
+    if (at.has(`${line}|${station}`)) list.push({ ...s, station }); else unknown.add(`${line} ${s.station}`);
+  }
+  const train: TruthTrain = { line, no: t.no, stops: list };
+  weeks.set(t.week, [...(weeks.get(t.week) ?? []), ...(line === "신분당선" ? splitRuns(train, t.no.startsWith("SSA") ? [...SHINBUNDANG].reverse() : SHINBUNDANG) : [train])]);
 }
 const walk = (station: string, from: string, to: string) => lookup(at.get(`${from}|${station}`)!, at.get(`${to}|${station}`)!).appliedSec;
 const clock = (m: number | undefined) => (m === undefined ? "없음" : `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
@@ -43,12 +40,14 @@ function exists(trains: TruthTrain[], line: string, from: string, to: string, de
   });
 }
 
-let route = "";
+const solved = new Map<string, ReturnType<typeof towards>>();
 const segments = (JSON.parse(readFileSync(segmentPath, "utf8")) as { origin: string; home: string; date: string; set: string }[]).filter((s) => !only || s.set === only);
 const sum = { 구간: segments.length, "늦은 안내": 0, 일치: 0, "이른 안내": 0, "이른 분 합계": 0, "계산 불가": 0, "공식에 없는 열차를 쓴 안내": 0 };
 for (const { origin, home, date, set } of segments) {
   const week = date === "2026-12-25" ? "3" : new Date(`${date}T00:00:00Z`).getUTCDay() === 6 ? "2" : "1", trains = weeks.get(week)!;
-  const truth = latestDeparture(trains, origin, home, walk, new Set(["2호선|성수", "6호선|응암"]), (p) => { route = p; }), r = plan(origin, home, date);
+  const key = `${week}|${home}`;
+  if (!solved.has(key)) solved.set(key, towards(trains, home, walk, new Set(["2호선|성수", "6호선|응암"])));
+  const truth = solved.get(key)!(origin), r = plan(origin, home, date);
   if (r.status !== "ok") { sum["계산 불가"]++; console.log(set, date, `${origin}→${home}`, "계산 불가, 정답", clock(truth.sure)); continue; }
   const m = (s: number) => Math.floor(s / 60), dep = m(r.journey.legs[0].departureSec);
   const missing = r.journey.legs.filter((l) => !exists(trains, l.lineId, stops.get(l.fromStopId)!.station, stops.get(l.toStopId)!.station, m(l.departureSec), m(l.arrivalSec)));
@@ -57,7 +56,7 @@ for (const { origin, home, date, set } of segments) {
   else if (dep >= truth.sure!) { verdict = "일치"; sum.일치++; }
   else { verdict = `${truth.sure! - dep}분 이름`; sum["이른 안내"]++; sum["이른 분 합계"] += truth.sure! - dep; }
   if (missing.length) sum["공식에 없는 열차를 쓴 안내"]++;
-  console.log(set, date, `${origin}→${home}`, `안내 ${clock(dep)} 정답 ${clock(truth.sure)}${truth.maybe !== truth.sure ? `~${clock(truth.maybe)}` : ""} ${verdict}`, verdict === "일치" ? "" : `\n    정답 경로: ${route}`, missing.length ? `| 공식에 없음: ${missing.map((l) => `${l.lineId} ${stops.get(l.fromStopId)!.name} ${clock(m(l.departureSec))}→${stops.get(l.toStopId)!.name} ${clock(m(l.arrivalSec))}`)}` : "");
+  console.log(set, date, `${origin}→${home}`, `안내 ${clock(dep)} 정답 ${clock(truth.sure)}${truth.maybe !== truth.sure ? `~${clock(truth.maybe)}` : ""} ${verdict}`, verdict === "일치" ? "" : `\n    정답 경로: ${solved.get(key)!.route(origin)}`, missing.length ? `| 공식에 없음: ${missing.map((l) => `${l.lineId} ${stops.get(l.fromStopId)!.name} ${clock(m(l.departureSec))}→${stops.get(l.toStopId)!.name} ${clock(m(l.arrivalSec))}`)}` : "");
 }
-console.log("공식 밤 열차", [...weeks].map(([w, l]) => `${{ 1: "평일", 2: "토", 3: "휴일" }[w]} ${l.length}`).join(", "), "자정 채움", filled, "모르는 역", [...unknown].join(", ") || "없음");
+console.log("공식 밤 열차", [...weeks].map(([w, l]) => `${{ 1: "평일", 2: "토", 3: "휴일" }[w]} ${l.length}`).join(", "), "모르는 역", [...unknown].join(", ") || "없음");
 console.log(sum);
