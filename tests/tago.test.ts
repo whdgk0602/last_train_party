@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { replaceLines, type TagoEntry } from "../src/core/timetable/tago.ts";
+import { correctDwell, replaceLines, type TagoEntry } from "../src/core/timetable/tago.ts";
 import { at, build } from "./helpers.ts";
 
 const hms = (t: string) => t.replaceAll(":", "") + "00";
@@ -20,6 +20,19 @@ const old = build([
 const paths = (d: ReturnType<typeof replaceLines>["dataset"], line = "공항철도", day = "weekday") =>
   d.trips.filter((t) => t.line === line && t.day === day).map((t) => t.stops.map(([s, , dep]) => `${d.stops[s].name} ${dep / 60}`).join(", ")).sort();
 const min = (s: string) => s.split(", ").map((p) => { const [n, t] = p.split(" "); return `${n} ${at(t) / 60}`; }).join(", ");
+
+describe("잘못 적힌 정차 시간", () => {
+  const entry = (name: string, day: "weekday" | "weekend"): TagoEntry => ({ line: "1호선", name, day, times: [["231100", "231230", "용산"], ["232000", "232030", "용산"], ["233100", "233230", "구로"], ["0", "234000", "용산"]] });
+  test("정한 역·요일·종착역에서 정차 시간이 그 값일 때만 출발을 당긴다", () => {
+    const fixed = correctDwell([entry("부천", "weekend"), entry("부천", "weekday"), entry("송내", "weekend")], { line: "1호선", name: "부천", day: "weekend", dest: "용산", wrong: 90, right: 30 });
+    expect(fixed[0].times).toEqual([["231100", "231130", "용산"], ["232000", "232030", "용산"], ["233100", "233230", "구로"], ["0", "234000", "용산"]]);
+    expect(fixed.slice(1)).toEqual([entry("부천", "weekday"), entry("송내", "weekend")]);
+  });
+  test("시와 날이 넘어가도 맞다", () => {
+    const e: TagoEntry = { line: "1호선", name: "부천", day: "weekend", times: [["225930", "230100", "용산"], ["235930", "000100", "용산"]] };
+    expect(correctDwell([e], { line: "1호선", name: "부천", day: "weekend", dest: "용산", wrong: 90, right: 30 })[0].times).toEqual([["225930", "230000", "용산"], ["235930", "000000", "용산"]]);
+  });
+});
 
 describe("TAGO 시간표로 노선 바꾸기", () => {
   test("정한 노선만 바꾸고 다른 노선은 그대로 둔다", () => {

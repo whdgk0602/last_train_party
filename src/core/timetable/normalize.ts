@@ -40,6 +40,16 @@ export function parseTime(time: string | null): number | undefined {
   return sec < 4 * 3600 ? sec + 86_400 : sec;
 }
 
+/** 원본이 한 역의 정차 시간을 길게 잘못 적었을 때 출발 시각을 바로잡는다. */
+export function correctRowDwell(rows: RawRow[], fix: { lineNm: string; wkndSe: string; stnNm: string; wrong: number; right: number }): RawRow[] {
+  const write = (sec: number) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  return rows.map((r) => {
+    if (r.lineNm !== fix.lineNm || r.wkndSe !== fix.wkndSe || r.stnNm !== fix.stnNm) return r;
+    const arr = parseTime(r.trainArvlTm), dep = parseTime(r.trainDptreTm);
+    return arr !== undefined && dep !== undefined && dep - arr >= fix.wrong ? { ...r, trainDptreTm: write(arr + fix.right) } : r;
+  });
+}
+
 interface Draft { id: string; line: string; day: ServiceDay; dir: string; trainNo: string; dest: string; next: string; path: string[]; stops: { code: string; arr: number; dep: number; ends?: boolean; pass?: boolean }[] }
 
 function problemOf(t: Draft, pairs: Map<string, number>, minPairCount: number): DropReason | undefined {

@@ -16,6 +16,15 @@ function time(t: string): number | undefined {
   return sec < 4 * 3600 ? sec + 86_400 : sec;
 }
 
+/** 원본이 정차 시간을 잘못 적은 역의 출발 시각을 바로잡는다. */
+export function correctDwell(entries: TagoEntry[], fix: { line: string; name: string; day: ServiceDay; dest: string; wrong: number; right: number }): TagoEntry[] {
+  const write = (sec: number) => [Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, "0")).join("");
+  return entries.map((e) => (e.line !== fix.line || plain(e.name) !== fix.name || e.day !== fix.day ? e : { ...e, times: e.times.map(([arr, dep, dest]): TagoEntry["times"][number] => {
+    const a = time(arr), d = time(dep);
+    return dest === fix.dest && a !== undefined && d !== undefined && d - a === fix.wrong ? [arr, write(a + fix.right), dest] : [arr, dep, dest];
+  }) }));
+}
+
 /** TAGO는 일부 종착역 이름을 다른 역으로 적는다. 그 이름의 열차가 언제나 다른 한 역에서 끝날 때만 그 역으로 바로잡는다. */
 function realEnds(entries: TagoEntry[], renamed: Record<string, string>) {
   const ends = new Map<string, Set<string>>();

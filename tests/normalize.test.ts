@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { compareWithPrevious, normalize, parseTime, type RawRow } from "../src/core/timetable/normalize.ts";
+import { compareWithPrevious, correctRowDwell, normalize, parseTime, type RawRow } from "../src/core/timetable/normalize.ts";
 
 type Stop = [code: string, name: string, arr: string | null, dep: string | null];
 const train = (trainno: string, stops: Stop[], o: Partial<RawRow> = {}): RawRow[] => {
@@ -21,6 +21,16 @@ describe("시각", () => {
     expect(parseTime("24:07:00")).toBe(86820);
     expect(parseTime(null)).toBeUndefined();
     expect(parseTime("05:00:00")).toBe(18000);
+  });
+});
+
+describe("잘못 적힌 정차 시간", () => {
+  const fix = { lineNm: "8호선", wkndSe: "주말", stnNm: "나", wrong: 120, right: 30 };
+  const dep = (stop: Stop, o: Partial<RawRow> = {}) => correctRowDwell(train("E1", [A, stop, C], { wkndSe: "주말", ...o }), fix)[1].trainDptreTm;
+  test("정한 노선·요일·역에서 그 시간 이상 설 때만 출발을 당긴다", () => {
+    expect(dep(["b", "나", "23:08:05", "23:10:05"])).toBe("23:08:35"); expect(dep(["b", "나", "23:59:45", "24:01:50"])).toBe("24:00:15");
+    expect(dep(["b", "나", "23:08:05", "23:08:35"])).toBe("23:08:35"); expect(dep(["b", "나", null, "23:10:05"])).toBe("23:10:05");
+    expect(dep(["b", "나", "23:08:05", "23:10:05"], { wkndSe: "평일" })).toBe("23:10:05"); expect(dep(["x", "라", "23:08:05", "23:10:05"])).toBe("23:10:05");
   });
 });
 

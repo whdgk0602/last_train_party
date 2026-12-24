@@ -5,9 +5,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { buildCatalog, parseCoordinateCsv } from "../../src/core/stations/catalog.ts";
-import { compareWithPrevious, normalize, type RawRow } from "../../src/core/timetable/normalize.ts";
+import { compareWithPrevious, correctRowDwell, normalize, type RawRow } from "../../src/core/timetable/normalize.ts";
 import { readCurrent, readDataset, TIMETABLE_DIR, type Current } from "../../src/core/timetable/store.ts";
-import { replaceLines, type TagoEntry } from "../../src/core/timetable/tago.ts";
+import { correctDwell, replaceLines, type TagoEntry } from "../../src/core/timetable/tago.ts";
 import { parseTransferCsv } from "../../src/core/timetable/transfer-csv.ts";
 
 const [rawPath, transferPath, coordinatePath, tagoPath] = process.argv.slice(2);
@@ -24,7 +24,11 @@ const UNCONFIRMED = new Set(["평일|4895|0433|0434", "주말|4897|0433|0434", "
   // 2호선 신정지선 00:01. 토요일에는 있지만 휴일에는 없다. 주말 시간표가 하나라 양쪽에 있는 열차만 쓴다.
   "주말|5907|0200|0247"]);
 const all: RawRow[] = JSON.parse(raw.toString("utf8"));
-const rows = all.filter((r) => !(["2호선", "4호선"].includes(r.lineNm) && UNCONFIRMED.has([r.wkndSe, r.trainno, r.dptreStnCd, r.arvlStnCd].join("|"))));
+// 9호선 주말 봉은사역 상행 급행 92대만 2분 선다고 적혀 있다. 다음 역까지 30초가 되어 불가능하고, 다른 봉은사 정차는 모두 30초다. 공식 출발 시각도 2분 이르다.
+const LONG_BONGEUNSA = { lineNm: "9호선", wkndSe: "주말", stnNm: "봉은사", wrong: 120, right: 30 };
+// 5호선 평일 5694는 공식 시간표에서 강동에 서지 않는다. 원본의 강동 정차 시간도 0초다. 도착 시각을 비워 지나가는 역으로 처리한다.
+const passes = (r: RawRow) => r.lineNm === "5호선" && r.wkndSe === "평일" && r.trainno === "5694" && r.stnNm === "강동";
+const rows = correctRowDwell(all, LONG_BONGEUNSA).map((r) => (passes(r) ? { ...r, trainArvlTm: null } : r)).filter((r) => !(["2호선", "4호선"].includes(r.lineNm) && UNCONFIRMED.has([r.wkndSe, r.trainno, r.dptreStnCd, r.arvlStnCd].join("|"))));
 console.log("뺀 미확인 열차의 행", all.length - rows.length);
 const decode = (b: Buffer) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("euc-kr", { fatal: true }).decode(b); } };
 const transfers = parseTransferCsv(decode(transferRaw));
@@ -34,7 +38,9 @@ const api = normalize(rows, { version: "", transfers }), report = api.report;
 const REPLACED = ["1호선", "신분당선", "공항철도"];
 const tago = (JSON.parse(tagoRaw.toString("utf8")) as (TagoEntry & { id: string })[]).filter((e) => REPLACED.includes(e.line) && /^MTR(KR1|S11|DXD|ARA)/.test(e.id));
 if (new Set(tago.map((e) => e.line)).size !== REPLACED.length) throw new Error("TAGO 자료에 빠진 노선이 있습니다");
-const { dataset, report: linked } = replaceLines(api.dataset, tago);
+// 주말 부천역 용산행 급행만 90초 선다고 적혀 있다. 평일은 30초이고 다음 역까지 60초 더 걸려 합은 같다. 공식 출발 시각도 1분 이르다. (DECISIONS.md M4)
+const SLOW_BUCHEON = { line: "1호선", name: "부천", day: "weekend", dest: "용산", wrong: 90, right: 30 } as const;
+const { dataset, report: linked } = replaceLines(api.dataset, correctDwell(tago, SLOW_BUCHEON));
 const next = { dataset, report };
 // 원본이 같아도 처리 규칙이 바뀌면 버전이 달라지도록 완성된 내용으로 정한다.
 const version = (dataset.version = `${validAt}-${sha256(Buffer.from(JSON.stringify(dataset))).slice(0, 8)}`);
