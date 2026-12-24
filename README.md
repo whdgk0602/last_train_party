@@ -2,6 +2,8 @@
 
 > "우리 몇 시에 일어나야 해?" 링크 하나로 모임원 각자의 막차와 나갈 시각을 알려주는 웹 (휴대폰, PC)
 
+<img src="docs/demo.gif" width="300" alt="모임을 만들고 참여해 각자의 나갈 시각을 확인한 뒤, 첫 번째 사람이 출발하면 다음 사람으로 바뀌는 화면">
+
 역의 막차 시각만 봐서는 집에 갈 수 있는지 알기 어렵습니다. 환승역에서 끊기거나, 집까지 가지 않는 열차일 수 있기 때문입니다. 막차모임은 집 근처 역에서 거꾸로 계산해 **실제로 집까지 이어지는 마지막 출발 시각**을 찾고, 걷는 시간과 여유 시간을 뺀 **나갈 시각**을 보여줍니다.
 
 **https://lasttrainparty-nine.vercel.app** · [데모](https://lasttrainparty-nine.vercel.app/demo) · [혼자 쓰기](https://lasttrainparty-nine.vercel.app/solo)
