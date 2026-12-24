@@ -49,7 +49,7 @@ export function Planner({ catalog }: { catalog: Station[] }) {
     } finally { setBusy(false); }
   }
 
-  if (shown) return <Result date={date} walk={walk} buffer={buffer} {...shown} onEdit={() => setShown(undefined)} onManual={toManual} />;
+  if (shown) return <Result date={date} walk={walk} buffer={buffer} from={origin?.names[0]} to={home?.names[0]} {...shown} onEdit={() => setShown(undefined)} onManual={toManual} />;
 
   return (
     <>

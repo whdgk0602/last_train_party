@@ -3,23 +3,26 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { roomTitle, shareText } from "../core/gathering/gathering.ts";
 import { serviceSecondsAt } from "../core/departure/departure.ts";
+import { dateLabel } from "../core/service-day/format.ts";
 import type { Station } from "../core/stations/catalog.ts";
 import type { Role, RoomView } from "../server/rooms.ts";
 import { api, ApiError, copy } from "./api.ts";
 import { Benches, People } from "./Board.tsx";
 import { Brand } from "./Brand.tsx";
 import { Gathering, RoomHeader } from "./Gathering.tsx";
+import { Edit } from "./Edit.tsx";
 import { MemberForm } from "./MemberForm.tsx";
+import { Loading, Notice } from "./Notice.tsx";
 import { RoomForm } from "./RoomForm.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { useToast } from "./Toast.tsx";
 
-const POLL_MS = 10_000;
+const POLL_MS = 10_000, NIGHT_END = 28 * 3600; // 다음 날 새벽 4시
 
 export function Room({ token, catalog }: { token: string; catalog: Station[] }) {
   const base = `/api/rooms/${token}`;
   const [view, setView] = useState<RoomView>();
-  const [gone, setGone] = useState("");
+  const [gone, setGone] = useState<"missing" | "deleted">();
   const [offline, setOffline] = useState("");
   const { say, toast } = useToast();
   const [editing, setEditing] = useState<Role>();
@@ -37,7 +40,7 @@ export function Room({ token, catalog }: { token: string; catalog: Station[] }) 
       setNow(Date.now() + offset.current); setView(v); setOffline("");
     } catch (e) {
       if (turn !== latest.current) return;
-      if ((e as ApiError).code === "not_found") setGone((e as Error).message); else setOffline((e as Error).message);
+      if ((e as ApiError).code === "not_found") setGone((v) => v ?? "missing"); else setOffline((e as Error).message);
     }
   }, [base]);
 
@@ -59,15 +62,17 @@ export function Room({ token, catalog }: { token: string; catalog: Station[] }) 
   }
   const share = async (text: string, done: string) => say((await copy(text)) ? done : "복사하지 못했어요. 주소창의 주소를 직접 복사해 주세요.");
 
-  if (gone) return <main><h1 className="ask">{gone}</h1><p className="lead">모임은 끝나고 하루 뒤에 지워져요.</p><Link className="go link" href="/">새 모임 만들기</Link></main>;
-  if (!view) return <main><p className="lead" role="status">{offline || "모임을 불러오고 있어요"}</p>{offline && <button type="button" className="second" onClick={() => void load()}>다시 시도</button>}</main>;
+  const again = <Link className="go" href="/">모임 만들기</Link>;
+  if (gone === "deleted") return <Notice title="모임을 지웠어요" text="참여한 사람들도 이제 볼 수 없어요. 새 모임을 만들 수 있어요.">{again}</Notice>;
+  if (view && serviceSecondsAt(new Date(now), view.room.date) >= NIGHT_END) return <Notice title="끝난 모임이에요" text={`${dateLabel(view.room.date)} 밤 모임이었어요. 새 모임을 만들 수 있어요.`}>{again}</Notice>;
+  if (gone) return <Notice title="모임을 찾을 수 없어요" text="지워졌거나 링크가 잘못됐어요. 보낸 사람에게 링크를 다시 받아 주세요.">{again}</Notice>;
+  if (!view) return offline ? <Notice title="모임을 불러오지 못했어요" text={offline}><button type="button" className="go" onClick={() => { setOffline(""); void load(); }}>다시 불러오기</button></Notice> : <Loading />;
 
   const { room, me, members, isHost } = view;
   const title = roomTitle(room.title, room.date), mine = members.find((m) => m.mine);
 
-  if (editing === "host") return <main><h1 className="ask">모임 정보 바꾸기</h1><RoomForm catalog={catalog} initial={room} submitLabel="저장" onSubmit={async (b) => { await api(base, "PATCH", b); await load(); setEditing(undefined); }} /><button type="button" className="text" onClick={() => setEditing(undefined)}>취소</button></main>;
-  if (editing === "member" && me) return <main><h1 className="ask">내 정보 바꾸기</h1><MemberForm catalog={catalog} room={room} initial={me} submitLabel="저장" onSubmit={async (b) => { await api(`${base}/me`, "PATCH", b); await load(); setEditing(undefined); }} /><button type="button" className="text" onClick={() => setEditing(undefined)}>취소</button></main>;
-
+  const stopEditing = () => setEditing(undefined);
+  const save = async (url: string, body: object, close: () => void) => { await api(url, "PATCH", body); await load(); close(); };
   const link = () => share(location.origin + location.pathname, "모임 링크를 복사했어요. 톡방에 붙여 넣어 주세요.");
   const linkButton = (place: string) => <button type="button" className={`second compact ${place}`} onClick={link}>모임 링크 복사</button>;
   const offlineNote = offline && <div className="offline" role="status"><p><b>연결이 끊겼어요.</b> <span>{koreanClock(view.now)}에 불러온 내용이에요.</span></p><button type="button" className="text" onClick={() => void load()}>다시 불러오기</button></div>;
@@ -77,7 +82,7 @@ export function Room({ token, catalog }: { token: string; catalog: Station[] }) 
     <Menu isHost={isHost} joined={!!me} canCalendar={mine?.leaveAtSec !== undefined} recovery={recovery} count={members.length}
       onCalendar={() => run(async () => { location.assign((await api<{ url: string }>(`${base}/calendar`, "POST")).url); })} onEdit={setEditing} onCopy={share}
       onIssue={(role) => run(async () => { const r = await api<{ recovery: string }>(`${base}/recovery`, "POST", { role }); setRecovery((v) => ({ ...v, [role]: r.recovery })); })}
-      onLeave={() => run(async () => { await api(`${base}/me`, "DELETE"); setRecovery((v) => ({ ...v, member: undefined })); })} onDelete={() => run(() => api(base, "DELETE"))} />
+      onLeave={() => run(async () => { await api(`${base}/me`, "DELETE"); setRecovery((v) => ({ ...v, member: undefined })); })} onDelete={() => run(async () => { await api(base, "DELETE"); setGone("deleted"); })} />
   );
 
   return (
@@ -109,6 +114,8 @@ export function Room({ token, catalog }: { token: string; catalog: Station[] }) 
         )}
         {(me || isHost) && menu}
       </main>
+      {editing === "host" && <Edit title="모임 정보 바꾸기" onClose={stopEditing}>{(close) => <RoomForm catalog={catalog} initial={room} submitLabel="모임 정보 저장" onSubmit={(b) => save(base, b, close)} />}</Edit>}
+      {editing === "member" && me && <Edit title="내 정보 바꾸기" onClose={stopEditing}>{(close) => <MemberForm catalog={catalog} room={room} initial={me} submitLabel="내 정보 저장" onSubmit={(b) => save(`${base}/me`, b, close)} />}</Edit>}
       {toast}
     </>
   );

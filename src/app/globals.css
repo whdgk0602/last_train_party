@@ -111,6 +111,7 @@ button.station:focus-visible { outline-offset: -3px; }
 
 @media (min-width: 40rem) {
   .picker { width: 520px; height: min(600px, 100dvh - 40px); margin: auto; border: 1px solid var(--line); border-radius: var(--radius-sheet); padding: var(--space-5) var(--space-7) 0; }
+  .edit { height: fit-content; max-height: calc(100dvh - 40px); padding-bottom: 28px; }
 }
 
 /* 모임 */
@@ -129,9 +130,9 @@ button.station:focus-visible { outline-offset: -3px; }
 .route { order: 3; }
 
 .first { padding-top: 32px; }
-.first h2 { font: var(--type-lead); letter-spacing: -.02em; }
+.first :is(h1, h2) { font: var(--type-lead); letter-spacing: -.02em; }
 .what { font: var(--type-sub); font-weight: 600; color: var(--text-accent); }
-.first h2 > span { display: block; }
+.first :is(h1, h2) > span { display: block; }
 .who { margin-top: 6px; }
 .who.many { font-size: 1.4375rem; line-height: 1.5; }
 .time { margin-left: -3px; white-space: nowrap; }
@@ -235,6 +236,32 @@ button.station:focus-visible { outline-offset: -3px; }
 .clock p b { font-weight: inherit; }
 .room > .go { margin-top: var(--space-7); }
 
+/* 혼자 쓰기 결과 */
+.sheet-head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin-top: calc(-1 * var(--space-2)); font: var(--type-title); }
+.solo .first { padding: 20px 0 24px; }
+.solo .what { color: var(--text-sub); }
+.solo .what span { display: block; }
+.state { margin-top: 10px; font-weight: 600; color: var(--state, var(--text-sub)); }
+.solo .second + .note { margin-top: 14px; }
+
+/* 안내와 불러오는 중 */
+.notice .benches { order: -1; margin-top: 60px; }
+.notice .top { padding-top: 32px; }
+.notice .ask { font-size: 1.625rem; }
+.next { display: grid; gap: var(--space-3); margin-top: 24px; }
+.loading i { display: block; height: 32px; border-radius: 10px; background: var(--surface); }
+.loading p { margin: 40px 0 20px; font: var(--type-title); }
+.loading .b1 { width: 140px; height: 20px; }
+.loading .b2 { width: 220px; height: 16px; margin-top: 10px; }
+.loading .b3 { width: 74%; height: 84px; }
+.loading .b4 { height: 56px; margin-top: 34px; }
+.loading .list { gap: var(--space-4); }
+.loading .list.on-pc { display: none; }
+
+/* 정보 바꾸기 */
+.edit { padding-bottom: 40px; overflow-y: auto; }
+.edit .form { padding-top: var(--space-2); }
+
 /* PC: 왼쪽에 제목, 오른쪽에 입력창 */
 @media (min-width: 60rem) {
   .bar { max-width: 1080px; min-height: 72px; }
@@ -247,6 +274,7 @@ button.station:focus-visible { outline-offset: -3px; }
   .split .ask span { display: block; }
   .split .lead { margin-top: var(--space-5); font-size: 1.0625rem; line-height: 1.59; }
   .pair, .pair.wide { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: var(--space-4); }
+  .edit .pair.wide { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .under { margin-top: calc(-1 * var(--space-2)); }
   .split .more { gap: 10px; align-self: start; flex-wrap: wrap; }
   .split .more a { flex: none; min-height: var(--tap); padding: var(--space-2) 18px; border-radius: 10px; background: var(--surface); color: var(--text); }
@@ -266,7 +294,7 @@ button.station:focus-visible { outline-offset: -3px; }
   .title { font: var(--type-title); }
   .room-head p:last-child { font-size: .9375rem; }
   .what { font-size: .9375rem; }
-  .first h2 { font-size: 2rem; line-height: 1.32; }
+  .first :is(h1, h2) { font-size: 2rem; line-height: 1.32; }
   .first .who.many { font-size: 1.75rem; }
   .time { margin-left: -5px; }
   .time time { font-size: 9rem; line-height: 1; }
@@ -297,20 +325,17 @@ button.station:focus-visible { outline-offset: -3px; }
   .clock p b { display: block; font-size: .9375rem; font-weight: 600; color: var(--text); }
   .clock .choices { grid-column: 3; background: var(--bg); }
   .clock .choices label { min-width: 84px; }
-}
 
-/* ---- 아래는 아직 새 디자인으로 바꾸지 않은 모임, 결과 화면 ---- */
-.actions .second { min-width: 0; }
-.result { padding-top: 1.75rem; }
-.answer .status { font-size: 1.125rem; font-weight: 800; }
-.relaxed .status, .departed .status { color: var(--text-sub); }
-.prepare .status { color: var(--ready); }
-.leave_now .status, .missed .status, .passed .status { color: var(--text-accent); }
-.answer h1, .answer h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .6rem; font-size: 1.35rem; }
-.answer .big { font-size: clamp(3.5rem, 20vw, 6rem); line-height: 1.05; letter-spacing: -.05em; }
-.missed .big, .passed .big, .departed .big { color: var(--text-sub); }
-.answer .reason { margin: .25rem 0 1rem; line-height: 1.4; }
-.when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; color: var(--text-sub); }
-.when strong { color: var(--text); }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: 1.25rem 0; }
-.actions :only-child { grid-column: 1 / -1; }
+  .solo .top { padding-top: 24px; }
+  .solo .route { margin-top: 0; padding-top: 44px; border-top: 0; }
+  .state { font-size: 1.0625rem; }
+  .notice .benches { order: 0; margin-top: -4px; }
+  .notice .top { padding-top: 72px; }
+  .notice .ask { font-size: 3rem; letter-spacing: -.03em; }
+  .notice .lead { margin-top: var(--space-5); font-size: 1.0625rem; }
+  .loading p { font-size: 1.75rem; }
+  .next { display: flex; flex-wrap: wrap; }
+  .next > * { width: auto; min-height: 56px; padding-inline: 40px; border-radius: var(--radius-button); }
+  .loading .b3 { height: 126px; }
+  .loading .list.on-pc { display: grid; padding-top: 128px; }
+}

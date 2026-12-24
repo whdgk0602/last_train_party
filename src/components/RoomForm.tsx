@@ -36,6 +36,7 @@ export function RoomForm({ catalog, initial, submitLabel, onSubmit }: { catalog:
         <WalkField walk={walk} onChange={setWalk} />
       </div>
       <DateNote date={date} today={today} />
+      {initial && <p className="note">바꾸면 모든 사람의 나갈 시각을 다시 계산해요. 직접 입력한 시각은 그대로예요.</p>}
       {error && !error.at && <p className="error" role="alert">{error.text}</p>}
       <button type="submit" className="go" disabled={busy || !date}>{busy ? "저장 중" : submitLabel}</button>
       {picking && (

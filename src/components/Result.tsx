@@ -3,13 +3,21 @@ import { useEffect, useState } from "react";
 import { fromTimetable, serviceSecondsAt, statusOf, type Departure } from "../core/departure/departure.ts";
 import type { PlanView } from "../server/plan.ts";
 import { clock, dateLabel, duration, isNextDay } from "../core/service-day/format.ts";
-import { DataNote, REASON, Route, STATUS_TEXT } from "./Details.tsx";
+import { Brand } from "./Brand.tsx";
+import { DataNote, Route, STATUS_TEXT } from "./Details.tsx";
+import { Notice } from "./Notice.tsx";
 
-interface Props { date: string; walk: number; buffer: number; plan?: PlanView; manual?: Departure; onEdit(): void; onManual(): void }
+const NO_PLAN = {
+  same_station: ["두 역이 같아요", "지하철을 타지 않아도 돼요."],
+  no_route: ["갈 수 있는 경로가 없어요", "지원하는 노선만으로는 집 근처 역까지 갈 수 없어요."],
+  data_problem: ["시간표가 없는 날이에요", "이 날짜에 쓸 수 있는 시간표가 없어요."],
+};
 
-export function Result({ date, walk, buffer, plan, manual, onEdit, onManual }: Props) {
+interface Props { date: string; walk: number; buffer: number; from?: string; to?: string; plan?: PlanView; manual?: Departure; onEdit(): void; onManual(): void }
+
+/** 혼자 쓰기의 결과 */
+export function Result({ date, walk, buffer, from, to, plan, manual, onEdit, onManual }: Props) {
   const [now, setNow] = useState(() => new Date());
-  const [departed, setDeparted] = useState(false);
   useEffect(() => {
     const tick = () => setNow(new Date());
     const id = setInterval(tick, 5000);
@@ -17,35 +25,44 @@ export function Result({ date, walk, buffer, plan, manual, onEdit, onManual }: P
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, []);
 
-  const ok = plan?.status === "ok" ? plan : undefined;
-  const departure = manual ?? (ok && fromTimetable(ok.journey.legs[0].dep, walk, buffer));
-  const nowSec = serviceSecondsAt(now, date);
-  const status = statusOf(departure, nowSec, departed);
-  const left = departure ? departure.leaveAtSec - nowSec : 0;
+  if (plan?.status === "unavailable") {
+    const same = plan.reason === "same_station", [title, text] = NO_PLAN[plan.reason];
+    return (
+      <Notice title={title} text={text}>
+        {!same && <button type="button" className="go" onClick={onManual}>나갈 시각 직접 입력</button>}
+        <button type="button" className={same ? "go" : "second"} onClick={onEdit}>다시 계산하기</button>
+      </Notice>
+    );
+  }
+  const departure = manual ?? fromTimetable(plan!.journey.legs[0].dep, walk, buffer);
+  const nowSec = serviceSecondsAt(now, date), left = departure.leaveAtSec - nowSec;
+  const status = statusOf(departure, nowSec, false);
 
   return (
-    <main className="result">
-      <section className={`answer ${status}`}>
-        <p className="status" role="status">{STATUS_TEXT[status]}</p>
-        {departure ? (
-          <>
-            <h1><span className="big">{clock(departure.leaveAtSec)}</span><span>에 나가세요</span></h1>
-            <p className="when">{dateLabel(date)} 밤{isNextDay(departure.leaveAtSec) && ", 자정이 지난 뒤"}{left > 0 && left < 43_200 && !departed && <strong>{duration(left)} 남음</strong>}</p>
-            {status === "missed" && <p>버스나 택시 같은 다른 방법을 확인해 주세요.</p>}
-          </>
-        ) : plan?.status === "unavailable" && (
-          <><h1 className="reason">{REASON[plan.reason]}</h1>{plan.reason !== "same_station" && <button type="button" className="second" onClick={onManual}>나갈 시각 직접 입력</button>}</>
-        )}
-      </section>
-
-      {departure && <Route plan={plan} walk={walk} buffer={buffer} solo />}
-
-      <div className="actions">
-        {departure && <button type="button" className="second" aria-pressed={departed} onClick={() => setDeparted(!departed)}>{departed ? "출발 취소" : "출발했어요"}</button>}
-        <button type="button" className="second" onClick={onEdit}>다시 고르기</button>
-      </div>
-
-      {ok && <DataNote dataDate={ok.dataDate} />}
-    </main>
+    <>
+      <Brand wide><button type="button" className="second compact" onClick={onEdit}>다시 계산하기</button></Brand>
+      <div className="handrail" aria-hidden />
+      <main className="room solo">
+        <header className="sheet-head on-phone"><p>나갈 시각</p><button type="button" className="close" onClick={onEdit}>닫기</button></header>
+        <div className="cols">
+          <div className="col">
+            <div className="top">
+              <section className="first">
+                <p className="what">{dateLabel(date)} 밤{isNextDay(departure.leaveAtSec) && ", 자정이 지난 뒤"}{manual ? ", 직접 입력한 시각" : <span>{from}에서 {to}까지</span>}</p>
+                <h1>
+                  <span className="time"><time>{clock(departure.leaveAtSec)}</time></span>
+                  <span className="last"><span>에 나가요 </span><span className="remain">{left > 0 && left < 43_200 && `${duration(left)} 남음`}</span></span>
+                </h1>
+                <p className={`state ${status}`} role="status">{STATUS_TEXT[status]}</p>
+                {status === "missed" && <p className="warn">버스나 택시 같은 다른 방법을 확인해 주세요.</p>}
+              </section>
+              <a className="second" href={`/api/calendar/solo?date=${date}&at=${departure.leaveAtSec}`}>캘린더에 추가</a>
+              {plan && <DataNote dataDate={plan.dataDate} />}
+            </div>
+          </div>
+          <div className="col"><Route plan={plan} walk={walk} buffer={buffer} solo /></div>
+        </div>
+      </main>
+    </>
   );
 }

@@ -67,7 +67,7 @@ test("시각을 모르는 사람이 있으면 제목과 복사한 글에서 알�
   // 직접 입력으로 바꾸면 경고가 사라진다
   await b.getByRole("button", { name: "내 정보 바꾸기" }).click();
   await b.getByText("나갈 시각 직접 입력").click();
-  await b.getByLabel("나갈 시각", { exact: true }).fill("22:30"); await b.getByRole("button", { name: "저장" }).click();
+  await b.getByLabel("나갈 시각", { exact: true }).fill("22:30"); await b.getByRole("button", { name: "내 정보 저장" }).click();
   await expect(b.getByRole("heading", { level: 2 }).first()).toContainText("지연 님이 22:30에 먼저 일어나요"); await expect(b.getByText("님의 시각을 몰라요")).toHaveCount(0);
   await expect(people(b).first()).toContainText("직접 입력");
 });
@@ -92,10 +92,21 @@ test("복구 링크로 다른 브라우저에서 이어 쓰고, 주소에서 토
 test("방장은 모임을 바꾸고 지운다", async ({ browser }) => {
   const a = await phone(browser), b = await phone(browser);
   const url = await create(a); await b.goto(url);
-  await a.getByRole("button", { name: "모임 정보 바꾸기" }).click(); await a.getByLabel("모임 이름").fill("신년회"); await a.getByRole("button", { name: "저장" }).click();
+  await a.getByRole("button", { name: "모임 정보 바꾸기" }).click(); 
+  // 안에서 연 역 고르기를 닫아도 바꾸던 창은 남는다
+  await a.getByRole("button", { name: "모임 장소" }).click(); await a.getByRole("dialog", { name: "모임 장소의 역" }).getByRole("button", { name: "닫기" }).click();
+  await a.getByLabel("모임 이름").fill("신년회"); await a.getByRole("button", { name: "모임 정보 저장" }).click();
   await expect(a.getByText("신년회")).toBeVisible();
   await a.getByRole("button", { name: "모임 지우기" }).click(); await a.getByRole("dialog").getByRole("button", { name: "모임 지우기" }).click();
-  await expect(a.getByText("없거나 이미 끝난 모임이에요.")).toBeVisible(); await b.reload(); await expect(b.getByText("없거나 이미 끝난 모임이에요.")).toBeVisible();
+  await expect(a.getByText("모임을 지웠어요")).toBeVisible(); await b.reload(); await expect(b.getByText("모임을 찾을 수 없어요")).toBeVisible();
+});
+
+test("모임 날 밤이 지나면 끝난 모임으로 안내한다", async ({ page }) => {
+  const view = (now: string) => ({ now, dataDate: "2026-12-23", isHost: false, room: { title: "송년회", date: "2026-12-23", origin: "강남", walk: 10 }, members: [] });
+  let now = "2026-12-23T18:59:00Z"; // 새벽 3시 59분
+  await page.route("**/api/rooms/**", (r) => r.fulfill({ json: view(now) }));
+  await page.goto(`/m/${"x".repeat(32)}`); await expect(page.getByRole("button", { name: "참여하기" })).toBeVisible();
+  now = "2026-12-23T19:00:00Z"; await page.reload(); await expect(page.getByText("12월 23일 수요일 밤 모임이었어요")).toBeVisible();
 });
 
 test("캘린더 파일은 로그인 정보 없이 전용 주소로 열린다", async ({ browser, playwright }) => {

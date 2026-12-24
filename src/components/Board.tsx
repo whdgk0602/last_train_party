@@ -30,7 +30,6 @@ export function Lead({ members, nowSec }: { members: MemberView[]; nowSec: numbe
 }
 
 interface Place { key: string; look: SeatLook; name?: string; time?: string; first?: boolean }
-const VACANT = 3;
 
 /** 좌석 그림. 같은 내용이 참여자 목록에 글자로 있어서 화면 낭독기에서는 건너뛴다. joining이면 맨 앞에 내 자리를 비워 둔다. */
 export function Benches({ members, joining }: { members: MemberView[]; joining?: boolean }) {
@@ -38,7 +37,7 @@ export function Benches({ members, joining }: { members: MemberView[]; joining?:
   const rest = members.filter((m) => !first.includes(m as never) && !next.includes(m as never));
   const places: Place[] = [...first, ...next, ...rest].map((m) => ({ key: m.id, look: m.status, name: m.nickname, time: m.leaveAtSec === undefined ? "모름" : clock(m.leaveAtSec), first: first.includes(m as never) }));
   if (joining) places.unshift({ key: "you", look: "you", name: "나", first: true });
-  if (!members.length) for (let i = 0; i < VACANT; i++) places.push({ key: `vacant-${i}`, look: "vacant" });
+  if (!members.length) for (let i = joining ? 1 : 0; i < 4; i++) places.push({ key: `vacant-${i}`, look: "vacant" });
   return (
     <div className="benches" aria-hidden>
       {benches(places).map((row) => (

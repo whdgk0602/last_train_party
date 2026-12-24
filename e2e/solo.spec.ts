@@ -17,7 +17,7 @@ test("강남→모란: 나갈 시각, 경로, 근거를 보여준다", async ({ 
   await at(page, "2026-12-23T22:00:00");
   await plan(page);
   // 24:10 열차 - 도보 10분 - 진입 3분 - 여유 10분
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("23:47에 나가세요");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("23:47에 나가요");
   await expect(page.getByRole("status")).toHaveText("아직 여유 있어요");
   await expect(page.getByText("1시간 47분 남음")).toBeVisible();
   const map = page.getByRole("list").first();
@@ -28,6 +28,9 @@ test("강남→모란: 나갈 시각, 경로, 근거를 보여준다", async ({ 
   await page.getByText("한 편 이른 경로는 23:36에 나가요").click();
   await expect(page.getByText("00:16")).toBeVisible();
   await expect(page.getByText("실제와 다를 수 있어요")).toBeVisible();
+  const file = await page.request.get((await page.getByRole("link", { name: "캘린더에 추가" }).getAttribute("href"))!);
+  expect(await file.text()).toContain("DTSTART:20261223T144700Z"); // 23:47
+  await page.getByRole("button", { name: "닫기" }).click(); await expect(page.getByRole("button", { name: "집 근처" })).toContainText("모란"); // 고른 값은 남는다
 });
 
 test("시간이 흐르면 상태가 바뀐다", async ({ page }) => {
@@ -38,8 +41,6 @@ test("시간이 흐르면 상태가 바뀐다", async ({ page }) => {
   await page.clock.runFor("08:00"); await expect(status).toHaveText("슬슬 준비하세요");
   await page.clock.runFor("30:00"); await expect(status).toHaveText("지금 출발하세요");
   await page.clock.runFor("10:00"); await expect(status).toHaveText("계산된 지하철 막차를 타기 어려워요");
-  await page.getByRole("button", { name: "출발했어요" }).click(); await expect(status).toHaveText("출발했어요");
-  await page.getByRole("button", { name: "출발 취소" }).click(); await expect(status).toHaveText("계산된 지하철 막차를 타기 어려워요");
 });
 
 test("자정이 지나도 전날 밤으로 계산한다", async ({ page }) => {
@@ -59,7 +60,7 @@ test("지원하지 않는 역은 이유를 알리고 직접 입력으로 잇는�
   await page.getByRole("button", { name: "시각 직접 입력" }).first().click();
   await page.getByLabel("나갈 시각").fill("00:20");
   await page.getByRole("button", { name: "나갈 시각 보기" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("00:20에 나가세요");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("00:20에 나가요");
   await expect(page.getByText("경로와 막차는 확인하지 않았어요")).toBeVisible();
 });
 
@@ -69,7 +70,7 @@ test("평일에 고른 1호선 북쪽 역을 주말로 바꿔도 계산한다", 
   await pick(page, "지금 있는 곳", "강남"); await pick(page, "집 근처", "의정부");
   await page.getByLabel("날짜").fill("2026-12-26");
   await page.getByRole("button", { name: "나갈 시각 보기" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^\d{2}:\d{2}에 나가세요$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^\d{2}:\d{2}에 나가요/);
   await expect(page.getByText("의정부").first()).toBeVisible();
 });
 
@@ -83,7 +84,7 @@ test("가까운 역: 허용하면 찾고, 좌표를 서버로 보내지 않는�
   await expect(page.getByRole("button", { name: "지금 있는 곳" })).toContainText("강남");
   await expect(page.getByLabel("역까지 걷는 시간")).not.toHaveValue("10");
   await pick(page, "집 근처", "모란"); await page.getByRole("button", { name: "나갈 시각 보기" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("에 나가세요");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("에 나가요");
   expect(sent.filter((s) => /37\.49|127\.02/.test(s))).toEqual([]);
 });
 
