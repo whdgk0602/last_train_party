@@ -1,6 +1,6 @@
 # 막차모임 (가칭)
 
-> "우리 몇 시에 일어나야 해?" 링크 하나로 모임원 각자의 막차와 나갈 시각을 알려주는 모바일 웹
+> "우리 몇 시에 일어나야 해?" 링크 하나로 모임원 각자의 막차와 나갈 시각을 알려주는 웹 (휴대폰, PC)
 
 역의 막차 시각만 봐서는 집에 갈 수 있는지 알기 어렵습니다. 환승역에서 끊기거나, 집까지 가지 않는 열차일 수 있기 때문입니다. 막차모임은 집 근처 역에서 거꾸로 계산해 **실제로 집까지 이어지는 마지막 출발 시각**을 찾고, 걷는 시간과 여유 시간을 뺀 **나갈 시각**을 보여줍니다.
 
@@ -94,4 +94,4 @@ Vercel(앱)과 Neon(DB)을 기준으로 합니다. Neon의 SQL 편집기에서 `
 - [서울교통공사 열차시간표](https://www.data.go.kr/data/15143847/openapi.do) 및 [환승역거리 소요시간](https://www.data.go.kr/data/15044419/fileData.do), [역 좌표](https://www.data.go.kr/data/15099316/fileData.do)
 - [국토교통부 TAGO 지하철정보](https://www.data.go.kr/data/15098554/openapi.do)
 - [서울교통공사 사이버스테이션](http://www.seoulmetro.co.kr/kr/cyberStation.do): 정확도 평가에만 쓰고 저장소와 서비스에는 넣지 않습니다.
-- 글꼴 Gothic A1 (OFL)
+- 글꼴 [Pretendard](https://github.com/orioncactus/pretendard) (OFL)
