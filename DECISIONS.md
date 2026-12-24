@@ -386,4 +386,15 @@ node scripts/eval/ghosts.ts data/raw/official-night.json
 - **만료된 자료:** Neon이 잠든 동안 `pg_cron`이 돌지 않을 수 있어 뺐다. Vercel 예약 작업이 매일 04:30쯤 `/api/cleanup`을 부른다. 방은 04:00에 만료되고, 만료된 방은 지워지기 전에도 열리지 않는다. `CRON_SECRET`이 없으면 이 주소는 아무 일도 하지 않는다.
 - **접속:** 인증서와 서버 이름을 확인한다(`verify-full`).
 - **지역:** Neon과 앱을 모두 싱가포르(`sin1`)에 둔다. 한 요청에서 DB를 여러 번 부르므로 앱을 DB 옆에 둔다.
-- 위 M3 기록의 Supabase와 `pg_cron` 내용은 이 결정으로 바뀌었다. 실제 Neon과 Vercel에서는 아직 돌려 보지 않았다.
+- 위 M3 기록의 Supabase와 `pg_cron` 내용은 이 결정으로 바뀌었다.
+
+### 배포 후 확인 (2026-12-24, https://lasttrainparty-nine.vercel.app)
+| 확인 | 결과 |
+|---|---|
+| 막차 계산 | 최종 평가 구간 100개가 로컬과 모두 같음 |
+| 응답 시간 (한국의 개발 PC에서) | 중간값 123ms, p95 287ms, 가장 느린 응답 3.6초 |
+| 모임 방 | 만들기, 참여, 출발 표시, 캘린더, 삭제 정상. 시험용 방은 지웠다 |
+| 비공개 | 다른 참여자 응답에 집 근처 역 없음. 남의 권한으로 삭제하면 403 |
+| 동시에 참여 | 자리 11개에 14명이 동시에 참여해 11명만 성공. PGlite에서 확인하지 못했던 항목이다 |
+| 호출 제한의 IP | Vercel이 `x-forwarded-for`를 덮어써 속일 수 없다([문서](https://vercel.com/docs/headers/request-headers)). 직접 시험하지는 않았다 |
+| 예약 삭제 | 비밀값 없이 부르면 401. 실제 실행은 아직 확인하지 않았다 |
