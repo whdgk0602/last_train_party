@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 
-const MIGRATIONS = join(import.meta.dirname, "../supabase/migrations");
+const MIGRATIONS = join(import.meta.dirname, "../db/migrations");
 
 export async function startLocalDb({ port, dir }: { port: number; dir?: string }) {
   const fresh = !dir || !existsSync(join(dir, "PG_VERSION"));

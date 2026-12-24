@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "schedules": {
+    "delete-expired": { "schedule": "30 4 * * *", "timezone": "Asia/Seoul", "path": "/api/cleanup", "requestMethod": "GET" }
+  }
+}

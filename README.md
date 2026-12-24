@@ -64,7 +64,7 @@ npm run last-train -- 강남 모란 2026-12-23    터미널에서 막차 확인
 npm run verify                                전체 역 쌍 검사 (약 5분)
 ```
 
-Next.js, React, TypeScript, PostgreSQL(배포 시 Supabase), Vitest, Playwright를 씁니다.
+Next.js, React, TypeScript, PostgreSQL(배포 시 Neon), Vitest, Playwright를 씁니다.
 
 | 위치 | 내용 |
 |---|---|
@@ -73,10 +73,19 @@ Next.js, React, TypeScript, PostgreSQL(배포 시 Supabase), Vitest, Playwright�
 | `scripts/verify`, `scripts/eval` | 전체 역 쌍 검사, 공식 시간표와의 정확도 평가 |
 | `data/timetable`, `data/eval` | 정리한 시간표, 고정한 평가 구간 |
 
+### 배포 설정
+
+Vercel(앱)과 Neon(DB)을 기준으로 합니다. Neon의 SQL 편집기에서 `db/migrations`의 SQL을 한 번 실행하고, Vercel에 환경 변수 두 개를 넣습니다.
+
+| 이름 | 값 |
+|---|---|
+| `DATABASE_URL` | Neon 접속 주소 |
+| `CRON_SECRET` | 직접 만든 16자 이상의 무작위 문자열. 만료된 자료를 지우는 예약 작업에 쓴다 |
+
 ## 아직 확인하지 못한 것
 
 - iPhone 카카오톡 브라우저 전체, Android 카카오톡에서 전용 주소로 캘린더 담기
-- 실제 Supabase에서의 동작
+- 실제 Neon과 Vercel에서의 동작
 - 환승 시간 현장 확인
 - 9호선 급행의 중앙보훈병원역, 인천1호선 일부 종착역이 목적지면 실제보다 이르게 안내할 수 있음
 

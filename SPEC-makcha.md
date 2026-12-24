@@ -322,7 +322,7 @@ type Departure =
 | 영역 | 선택 | 이유 |
 |---|---|---|
 | 웹 | Next.js, TypeScript | 링크 공유 페이지와 서버 API를 함께 구성 |
-| 저장 | Supabase PostgreSQL | 방과 참여자 저장 |
+| 저장 | Neon PostgreSQL | 방과 참여자 저장 |
 | 계산 | 독립 TypeScript 모듈 | UI 없이 테스트 가능 |
 | 갱신 | 10초 간격 조회 | 소규모 방에 충분하고 구조가 단순 |
 | 테스트 | Vitest, Playwright | 엔진과 여러 참여자 흐름 검증 |
@@ -336,7 +336,7 @@ type Departure =
                               ↓
 브라우저 → Next.js 서버 → 막차 엔진
                   ↓
-              Supabase
+              Neon
 ```
 
 ```text

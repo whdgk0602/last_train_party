@@ -38,24 +38,10 @@ create table rate_limits (
   count int not null
 );
 
--- 브라우저에서 직접 접근하지 못하게 한다. 정책이 없으므로 서버 계정만 읽고 쓴다.
+-- 브라우저에서 직접 접근하지 못하게 한다. 정책이 없으므로 테이블을 만든 서버 계정만 읽고 쓴다.
 alter table rooms enable row level security;
 alter table participants enable row level security;
 alter table calendar_tickets enable row level security;
 alter table rate_limits enable row level security;
 
-do $$
-begin
-  if exists (select from pg_roles where rolname = 'anon') then
-    revoke all on rooms, participants, calendar_tickets, rate_limits from anon, authenticated;
-  end if;
-  -- 새 방이 만들어지지 않아도 만료된 방이 지워지게 한다. Supabase에만 있다.
-  if exists (select from pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron;
-    perform cron.schedule('delete-expired', '*/30 * * * *', $job$
-      delete from public.rooms where expires_at <= now();
-      delete from public.calendar_tickets where expires_at <= now();
-      delete from public.rate_limits where window_start <= now() - interval '1 hour';
-    $job$);
-  end if;
-end $$;
+-- 만료된 자료는 새 방을 만들 때와 하루 한 번 /api/cleanup에서 지운다.

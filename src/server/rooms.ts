@@ -183,6 +183,13 @@ export async function calendarFile(ticket: string, now: Date) {
   return leaveEvent({ uid: row.id, title: roomTitle(row.title, row.date), serviceDate: row.date, leaveAtSec: departure.leaveAtSec, now });
 }
 
+/** 새 방이나 티켓이 만들어지지 않아도 만료된 자료가 남지 않게 하루 한 번 부른다. */
+export async function deleteExpired(now: Date) {
+  await db()`delete from rooms where expires_at <= ${now}`;
+  await db()`delete from calendar_tickets where expires_at <= ${now}`;
+  await db()`delete from rate_limits where window_start <= ${new Date(now.getTime() - HOUR_MS)}`;
+}
+
 /** 한 시간 동안의 호출 수를 센다. IP는 서버만 아는 값으로 해시해 한 시간 뒤 지운다. */
 export async function limit(kind: keyof typeof LIMITS, ip: string, now: Date) {
   const key = createHmac("sha256", process.env.DATABASE_URL ?? "").update(`${kind} ${ip}`).digest("hex"), old = new Date(now.getTime() - HOUR_MS);

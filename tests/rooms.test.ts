@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import { startLocalDb } from "../scripts/local-db.ts";
 import { closeDb, db } from "../src/server/db.ts";
 import * as rooms from "../src/server/rooms.ts";
+import { GET as cleanup } from "../src/app/api/cleanup/route.ts";
 
 const NOW = new Date("2026-12-23T22:00:00+09:00"), DATE = "2026-12-23";
 const info = { title: "송년회", date: DATE, origin: "강남", walk: 10 };
@@ -135,4 +136,31 @@ test("같은 곳에서 너무 많이 부르면 막고, 한 시간 뒤 풀린다"
 test("모든 테이블에 RLS가 켜져 있다", async () => {
   const t = await db()`select relname, relrowsecurity as on from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace`;
   expect(t.length).toBe(4); expect(t.every((x) => x.on)).toBe(true);
+});
+
+describe("만료된 자료 지우기", () => {
+  const call = (authorization?: string) => cleanup(new Request("http://localhost/api/cleanup", { headers: authorization ? { authorization } : {} }));
+  const counts = async () => (await db()`select (select count(*)::int from rooms) as rooms, (select count(*)::int from participants) as people, (select count(*)::int from calendar_tickets) as tickets, (select count(*)::int from rate_limits) as limits`)[0];
+  test("만료된 방과 참여자, 티켓, 호출 기록만 지운다", async () => {
+    const old = await room(), live = await room(), me = await old.join("민수", { home: "모란" }), other = await live.join("영희", { home: "모란" });
+    await rooms.calendarTicket(live.token, other, NOW); await rooms.limit("create", "1.1.1.1", NOW);
+    await db()`update rooms set expires_at = ${NOW} where token_hash = (select token_hash from rooms order by created_at limit 1)`;
+    expect(await counts()).toEqual({ rooms: 2, people: 2, tickets: 1, limits: 1 });
+    await rooms.deleteExpired(NOW);
+    expect(await counts()).toEqual({ rooms: 1, people: 1, tickets: 1, limits: 1 });
+    expect(await code(rooms.viewRoom(old.token, { member: me }, NOW))).toBe("not_found"); expect((await live.view(other)).room.title).toBe("송년회");
+    await rooms.deleteExpired(new Date(NOW.getTime() + 2 * 3_600_000));
+    expect(await counts()).toMatchObject({ tickets: 0, limits: 0 });
+  });
+  test("정해 둔 비밀값을 보낸 요청만 받는다", async () => {
+    await room(); await db()`update rooms set expires_at = '2020-01-01'`;
+    delete process.env.CRON_SECRET;
+    expect((await call("Bearer undefined")).status).toBe(401); expect((await call("Bearer ")).status).toBe(401);
+    process.env.CRON_SECRET = "시험용-비밀값".replace(/[^\w-]/g, "x");
+    expect((await call()).status).toBe(401); expect((await call("Bearer wrong")).status).toBe(401);
+    expect((await counts()).rooms).toBe(1);
+    expect((await call(`Bearer ${process.env.CRON_SECRET}`)).status).toBe(200);
+    expect((await counts()).rooms).toBe(0);
+    delete process.env.CRON_SECRET;
+  });
 });

@@ -251,7 +251,7 @@ ssh -R 80:127.0.0.1:4000 nokey@localhost.run
 
 # M3 기록
 
-- **DB 접속:** `postgres` 드라이버로 `DATABASE_URL`에 접속한다. 개발과 테스트는 로컬 PostgreSQL(PGlite)에 같은 마이그레이션(`supabase/migrations`)을 적용한다. 실제 Supabase에서는 아직 돌려 보지 않았다.
+- **DB 접속:** `postgres` 드라이버로 `DATABASE_URL`에 접속한다. 개발과 테스트는 로컬 PostgreSQL(PGlite)에 같은 마이그레이션(`db/migrations`)을 적용한다. 실제 Supabase에서는 아직 돌려 보지 않았다.
 - **PGlite의 한계:** 여러 연결이 한 세션을 나눠 써서 질의가 섞인다(연결 3개에서 540건 중 46건 오류, 1개에서 0건). 로컬만 연결을 하나로 제한했다. 그래서 자동 테스트의 "동시에 12명 제한"은 실제로는 차례로 실행된다. Supabase를 연결하면 다시 확인한다.
 - **다른 사람에게 주는 정보:** 별명, 나갈 시각, 상태, 직접 입력 여부뿐이다. 역과 경로 외에 여유 시간, 한계 시각, 계산하지 못한 이유도 뺐다. 여유 시간과 한계 시각은 열차 시각을, "역이 같음"은 집 근처 역을 그대로 알려주기 때문이다.
 - **상태:** 휴대폰 시계가 틀릴 수 있어 서버 시각으로 정한다.
@@ -378,3 +378,12 @@ node scripts/eval/collect-official.ts <역 페이지 폴더> data/raw/official-n
 node scripts/eval/score.ts data/raw/official-night.json data/eval/segments-4.json
 node scripts/eval/ghosts.ts data/raw/official-night.json
 ```
+
+## 배포할 곳: Vercel + Neon (2026-12-24)
+
+- **DB를 Supabase에서 Neon으로 바꿨다.** 무료 Supabase는 1주일간 활동이 적으면 멈추고 직접 복구해야 한다. 무료 Neon은 5분 뒤 잠들지만 요청이 오면 깨어난다. 방문이 드문 포트폴리오에는 Neon이 맞다. Supabase의 로그인이나 실시간 기능은 쓰지 않는다.
+- 무료 Render는 DB가 30일 뒤 만료되고 앱이 깨는 데 약 1분이 걸려 뺐다.
+- **만료된 자료:** Neon이 잠든 동안 `pg_cron`이 돌지 않을 수 있어 뺐다. Vercel 예약 작업이 매일 04:30쯤 `/api/cleanup`을 부른다. 방은 04:00에 만료되고, 만료된 방은 지워지기 전에도 열리지 않는다. `CRON_SECRET`이 없으면 이 주소는 아무 일도 하지 않는다.
+- **접속:** 인증서와 서버 이름을 확인한다(`verify-full`).
+- **지역:** Neon과 앱을 모두 싱가포르(`sin1`)에 둔다. 한 요청에서 DB를 여러 번 부르므로 앱을 DB 옆에 둔다.
+- 위 M3 기록의 Supabase와 `pg_cron` 내용은 이 결정으로 바뀌었다. 실제 Neon과 Vercel에서는 아직 돌려 보지 않았다.
